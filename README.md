@@ -118,18 +118,23 @@ This firmware includes stability enhancements for split keyboard communication:
 | `RGB_MATRIX_MAXIMUM_BRIGHTNESS` | 100 (default: 120) | Reduce power consumption to stabilize communication |
 | `SPLIT_WATCHDOG_ENABLE` | yes | Auto-recovery when communication is lost |
 | `SPLIT_WATCHDOG_TIMEOUT` | 3000ms | Automatic recovery after 3 seconds of communication loss |
+| `SPLIT_TRANSPORT_MIRROR` | enabled | Mirror master's matrix state to slave for sync |
 
 ### Issue Resolved
-- **Symptom**: Slave keyboard stops responding during LED effect switching
-- **Cause**: Power overconsumption + communication overload from multiple RM_NEXT keys
-- **Solution**: Brightness limit + watchdog + removed duplicate RM_NEXT keys (3→1)
+- **Symptom**: Slave keyboard stops responding during LED effect switching, RGB sync broken after recovery
+- **Cause**: Power overconsumption + communication overload + framebuffer effects not synced
+- **Solution**:
+  - Brightness limit + watchdog + removed duplicate RM_NEXT keys (3→1)
+  - Removed framebuffer effects (TYPING_HEATMAP, DIGITAL_RAIN) - g_rgb_frame_buffer not synced
+  - Reactive effects restored with SPLIT_TRANSPORT_MIRROR (Slave key → Master LED reaction)
+  - **Important**: Both halves must be flashed with identical firmware
 
 ## Firmware Optimization
 
 This firmware has been optimized for size while maintaining full functionality:
 
 ### Current Build Stats (2025-11-30)
-- **Firmware Size**: 26,918 / 28,672 bytes (93%, 1,754 bytes free)
+- **Firmware Size**: 27,076 / 28,672 bytes (94%, 1,596 bytes free)
 - **Supported Boards**: Iris Rev7 (HEX), Iris CE Rev1 (UF2)
 
 ### Optimization Applied
@@ -137,15 +142,19 @@ This firmware has been optimized for size while maintaining full functionality:
 |-------------|--------|
 | `CONSOLE_ENABLE = no` | ~1,000-1,500 bytes saved |
 | `const` → `#define` conversion | Minor savings |
-| Selective RGB Matrix effects | Reduced from 45 to 30 effects |
+| Selective RGB Matrix effects | Reduced from 45 to 28 effects |
 | `SPLIT_WATCHDOG_ENABLE = yes` | Split communication stability |
+| `SPLIT_TRANSPORT_MIRROR` | Matrix state synchronization |
 
-### RGB Matrix Effects (30 enabled)
+### RGB Matrix Effects (28 enabled)
 - **Basic (5)**: Solid Color, Alpha Mods, Gradient Up/Down, Gradient Left/Right, Breathing
 - **Cycle (8)**: All, Left/Right, Up/Down, Out/In, Out/In Dual, Pinwheel, Spiral, Rainbow Moving Chevron
 - **Hue (3)**: Breathing, Pendulum, Wave
-- **Special (7)**: Raindrops, Jellybean Raindrops, Pixel Rain, Pixel Flow, Pixel Fractal, Typing Heatmap, Digital Rain
-- **Reactive (7)**: Simple, Standard, Wide, Cross, Nexus, Splash, Solid Splash
+- **Special (5)**: Raindrops, Jellybean Raindrops, Pixel Rain, Pixel Flow, Pixel Fractal
+- **Reactive (7)**: Solid Reactive (Simple, Standard, Wide, Cross, Nexus), Splash, Solid Splash
+
+**Removed Effects** (Split sync issues):
+- Framebuffer effects: TYPING_HEATMAP, DIGITAL_RAIN (g_rgb_frame_buffer not synced between halves)
 
 ## Build Instructions
 

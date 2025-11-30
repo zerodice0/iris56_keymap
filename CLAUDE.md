@@ -127,6 +127,6 @@ Firmware automatically adapts to detected OS (macOS, Windows, Linux, iOS):
 - **QMK Framework**: Full QMK documentation is at https://docs.qmk.fm/
 - **No External Dependencies**: Pure C code with QMK framework only; no special build tools needed beyond `qmk cli`
 - **Persistent Configuration**: Use rules.mk and config.h files to enable features like MOUSEKEY_ENABLE, RGB_MATRIX_ENABLE, or OS_DETECTION_ENABLE
-- **Firmware Size**: Current build uses 26,918/28,672 bytes (93%, 1,754 bytes free) - monitor size when adding features
-- **Split Keyboard Stability**: Uses `SPLIT_WATCHDOG_ENABLE` and reduced `RGB_MATRIX_MAXIMUM_BRIGHTNESS` (100) for reliable split communication
+- **Firmware Size**: Current build uses 27,076/28,672 bytes (94%, 1,596 bytes free) - monitor size when adding features
+- **Split Keyboard Stability**: Uses `SPLIT_WATCHDOG_ENABLE`, `SPLIT_TRANSPORT_MIRROR`, and reduced `RGB_MATRIX_MAXIMUM_BRIGHTNESS` (100) for reliable split communication. Framebuffer effects (TYPING_HEATMAP, DIGITAL_RAIN) are disabled due to g_rgb_frame_buffer not syncing. Reactive effects work with SPLIT_TRANSPORT_MIRROR (Slave key → Master LED reaction). **Both halves must be flashed with identical firmware.**
 - **Private Documentation**: `release_notes/` and `.claude/` directories are excluded from version control (see .gitignore)

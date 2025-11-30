@@ -118,18 +118,23 @@ PCB 보드에 기본적으로 설치되어있는 rules.mk에는 `VIA_ENABLE` 옵
 | `RGB_MATRIX_MAXIMUM_BRIGHTNESS` | 100 (기본값: 120) | 전력 소비 감소로 통신 안정화 |
 | `SPLIT_WATCHDOG_ENABLE` | yes | 통신 끊김 시 자동 복구 |
 | `SPLIT_WATCHDOG_TIMEOUT` | 3000ms | 통신 끊김 3초 후 자동 복구 |
+| `SPLIT_TRANSPORT_MIRROR` | enabled | 마스터 매트릭스 상태를 슬레이브에 미러링 |
 
 ### 해결된 문제
-- **증상**: LED 효과 전환 시 slave 키보드가 응답하지 않음
-- **원인**: 전력 과다 소비 + 다중 RM_NEXT 키로 인한 통신 과부하
-- **해결**: 밝기 제한 + watchdog 활성화 + RM_NEXT 키 중복 제거 (3개→1개)
+- **증상**: LED 효과 전환 시 slave 키보드가 응답하지 않음, 복구 후 RGB 싱크 깨짐
+- **원인**: 전력 과다 소비 + 통신 과부하 + framebuffer 효과 동기화 불가
+- **해결**:
+  - 밝기 제한 + watchdog 활성화 + RM_NEXT 키 중복 제거 (3개→1개)
+  - Framebuffer 효과 제거 (TYPING_HEATMAP, DIGITAL_RAIN) - g_rgb_frame_buffer 동기화 안됨
+  - 반응형 효과 복원 - SPLIT_TRANSPORT_MIRROR로 동작 (Slave 키 → Master LED 반응)
+  - **중요**: 양쪽 키보드 모두 동일한 펌웨어 플래시 필수
 
 ## 펌웨어 최적화
 
 이 펌웨어는 전체 기능을 유지하면서 용량 최적화가 적용되었습니다:
 
 ### 현재 빌드 정보 (2025-11-30)
-- **펌웨어 용량**: 26,918 / 28,672 bytes (93%, 1,754 bytes 여유)
+- **펌웨어 용량**: 27,076 / 28,672 bytes (94%, 1,596 bytes 여유)
 - **지원 보드**: Iris Rev7 (HEX), Iris CE Rev1 (UF2)
 
 ### 적용된 최적화
@@ -137,15 +142,19 @@ PCB 보드에 기본적으로 설치되어있는 rules.mk에는 `VIA_ENABLE` 옵
 |------------|------|
 | `CONSOLE_ENABLE = no` | ~1,000-1,500 bytes 절감 |
 | `const` → `#define` 변환 | 소폭 절감 |
-| RGB Matrix 효과 선택적 활성화 | 45개에서 30개로 축소 |
+| RGB Matrix 효과 선택적 활성화 | 45개에서 28개로 축소 |
 | `SPLIT_WATCHDOG_ENABLE = yes` | Split 통신 안정성 향상 |
+| `SPLIT_TRANSPORT_MIRROR` | 매트릭스 상태 동기화 |
 
-### RGB Matrix 효과 (30개 활성화)
+### RGB Matrix 효과 (28개 활성화)
 - **기본 (5개)**: Solid Color, Alpha Mods, Gradient Up/Down, Gradient Left/Right, Breathing
 - **순환 (8개)**: All, Left/Right, Up/Down, Out/In, Out/In Dual, Pinwheel, Spiral, Rainbow Moving Chevron
 - **색조 변화 (3개)**: Breathing, Pendulum, Wave
-- **특수 (7개)**: Raindrops, Jellybean Raindrops, Pixel Rain, Pixel Flow, Pixel Fractal, Typing Heatmap, Digital Rain
-- **반응형 (7개)**: Simple, Standard, Wide, Cross, Nexus, Splash, Solid Splash
+- **특수 (5개)**: Raindrops, Jellybean Raindrops, Pixel Rain, Pixel Flow, Pixel Fractal
+- **반응형 (7개)**: Solid Reactive (Simple, Standard, Wide, Cross, Nexus), Splash, Solid Splash
+
+**제거된 효과** (Split 동기화 문제):
+- Framebuffer 효과: TYPING_HEATMAP, DIGITAL_RAIN (g_rgb_frame_buffer 동기화 안됨)
 
 ## 빌드 방법
 

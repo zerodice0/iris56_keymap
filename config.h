@@ -1,8 +1,10 @@
 #pragma once
-// 30개 효과 (기본 + 순환 + 반응형 + 특수 + 색조 변화)
+// 28개 효과 (기본 5 + 순환 8 + 색조 변화 3 + 특수 5 + 반응형 7)
+// Framebuffer 효과만 제거 (TYPING_HEATMAP, DIGITAL_RAIN - Split 동기화 불가)
 // ============================================================================
 
 // Split Keyboard 안정성 설정
+#define SPLIT_TRANSPORT_MIRROR              // 마스터 키 입력 상태를 슬레이브에 미러링
 #undef RGB_MATRIX_MAXIMUM_BRIGHTNESS
 #define RGB_MATRIX_MAXIMUM_BRIGHTNESS 100  // 전력 소비 제한으로 통신 안정화 (기본값 120에서 감소)
 #define SPLIT_WATCHDOG_TIMEOUT 3000        // 통신 끊김 시 3초 후 자동 복구
@@ -29,16 +31,15 @@
 #define ENABLE_RGB_MATRIX_HUE_PENDULUM
 #define ENABLE_RGB_MATRIX_HUE_WAVE
 
-// 특수 효과 (7개)
+// 특수 효과 (5개) - Framebuffer 효과 제외
 #define ENABLE_RGB_MATRIX_RAINDROPS
 #define ENABLE_RGB_MATRIX_JELLYBEAN_RAINDROPS
 #define ENABLE_RGB_MATRIX_PIXEL_RAIN
 #define ENABLE_RGB_MATRIX_PIXEL_FLOW
 #define ENABLE_RGB_MATRIX_PIXEL_FRACTAL
-#define ENABLE_RGB_MATRIX_TYPING_HEATMAP
-#define ENABLE_RGB_MATRIX_DIGITAL_RAIN
+// TYPING_HEATMAP, DIGITAL_RAIN 제거 - g_rgb_frame_buffer가 Split 간 동기화 안됨
 
-// 반응형 효과 (7개)
+// 반응형 효과 (7개) - SPLIT_TRANSPORT_MIRROR로 동작 (Slave 키 → Master LED 반응)
 #define ENABLE_RGB_MATRIX_SOLID_REACTIVE_SIMPLE
 #define ENABLE_RGB_MATRIX_SOLID_REACTIVE
 #define ENABLE_RGB_MATRIX_SOLID_REACTIVE_WIDE
