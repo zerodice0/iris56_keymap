@@ -107,3 +107,66 @@ PCB 보드에 기본적으로 설치되어있는 rules.mk에는 `VIA_ENABLE` 옵
 ### 동작 원리
 
 펌웨어가 키보드를 연결할 때 자동으로 OS를 감지하여 올바른 단축키를 적용합니다. OS 감지를 사용할 수 없는 경우 펌웨어는 기본적으로 macOS 단축키를 사용합니다. 모든 단축키는 연속 키 입력을 지원합니다 - 키를 꾹 누르면 동작이 반복됩니다 (마우스 휠 스크롤의 가속도 지원에 유용).
+
+## Split 키보드 안정성
+
+이 펌웨어는 Split 키보드 통신 안정성을 위한 설정이 포함되어 있습니다:
+
+### 적용된 설정
+| 설정 | 값 | 목적 |
+|------|-----|------|
+| `RGB_MATRIX_MAXIMUM_BRIGHTNESS` | 100 (기본값: 120) | 전력 소비 감소로 통신 안정화 |
+| `SPLIT_WATCHDOG_ENABLE` | yes | 통신 끊김 시 자동 복구 |
+| `SPLIT_WATCHDOG_TIMEOUT` | 3000ms | 통신 끊김 3초 후 자동 복구 |
+
+### 해결된 문제
+- **증상**: LED 효과 전환 시 slave 키보드가 응답하지 않음
+- **원인**: 전력 과다 소비 + 다중 RM_NEXT 키로 인한 통신 과부하
+- **해결**: 밝기 제한 + watchdog 활성화 + RM_NEXT 키 중복 제거 (3개→1개)
+
+## 펌웨어 최적화
+
+이 펌웨어는 전체 기능을 유지하면서 용량 최적화가 적용되었습니다:
+
+### 현재 빌드 정보 (2025-11-30)
+- **펌웨어 용량**: 26,918 / 28,672 bytes (93%, 1,754 bytes 여유)
+- **지원 보드**: Iris Rev7 (HEX), Iris CE Rev1 (UF2)
+
+### 적용된 최적화
+| 최적화 항목 | 효과 |
+|------------|------|
+| `CONSOLE_ENABLE = no` | ~1,000-1,500 bytes 절감 |
+| `const` → `#define` 변환 | 소폭 절감 |
+| RGB Matrix 효과 선택적 활성화 | 45개에서 30개로 축소 |
+| `SPLIT_WATCHDOG_ENABLE = yes` | Split 통신 안정성 향상 |
+
+### RGB Matrix 효과 (30개 활성화)
+- **기본 (5개)**: Solid Color, Alpha Mods, Gradient Up/Down, Gradient Left/Right, Breathing
+- **순환 (8개)**: All, Left/Right, Up/Down, Out/In, Out/In Dual, Pinwheel, Spiral, Rainbow Moving Chevron
+- **색조 변화 (3개)**: Breathing, Pendulum, Wave
+- **특수 (7개)**: Raindrops, Jellybean Raindrops, Pixel Rain, Pixel Flow, Pixel Fractal, Typing Heatmap, Digital Rain
+- **반응형 (7개)**: Simple, Standard, Wide, Cross, Nexus, Splash, Solid Splash
+
+## 빌드 방법
+
+### 빌드 명령어
+```bash
+# Rev7 (ATmega32u4 - HEX 파일)
+qmk compile -kb keebio/iris/rev7 -km zerodice0
+
+# CE Rev1 (RP2040 - UF2 파일)
+qmk compile -kb keebio/iris_ce/rev1 -km zerodice0
+```
+
+### 펌웨어 플래시
+```bash
+# Rev7
+qmk flash -kb keebio/iris/rev7 -km zerodice0
+
+# CE Rev1 - UF2 파일을 RPI-RP2 드라이브에 복사
+```
+
+자세한 빌드 방법은 [QMK 문서](https://docs.qmk.fm/#/)를 참고하세요.
+
+## 라이센스
+이 프로젝트는 MIT 라이센스로 배포됩니다 - 자세한 내용은 [LICENSE](LICENSE) 파일을 참조하세요.

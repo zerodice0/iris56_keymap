@@ -109,7 +109,6 @@ Edit the corresponding `[_LAYER_NAME] = LAYOUT(...)` block. Maintain visual alig
 Firmware automatically adapts to detected OS (macOS, Windows, Linux, iOS):
 
 **What to Test:**
-- **OS Detection**: Verify RGB lighting shows correct color on connection (see `os_detection_task()` in keymap.c)
 - **Screenshot shortcuts**: Test SC_* keycodes produce correct OS-specific behavior
 - **Language switching**: Verify LANG_SW uses appropriate shortcut for each OS
 - **Mouse wheel**: Check MW_* directions match OS scrolling conventions (natural on macOS/iOS, reversed on Windows/Linux)
@@ -128,5 +127,6 @@ Firmware automatically adapts to detected OS (macOS, Windows, Linux, iOS):
 - **QMK Framework**: Full QMK documentation is at https://docs.qmk.fm/
 - **No External Dependencies**: Pure C code with QMK framework only; no special build tools needed beyond `qmk cli`
 - **Persistent Configuration**: Use rules.mk and config.h files to enable features like MOUSEKEY_ENABLE, RGB_MATRIX_ENABLE, or OS_DETECTION_ENABLE
-- **Firmware Size**: Current build uses 28,228/28,672 bytes (98.45%, 444 bytes free) - monitor size when adding features
+- **Firmware Size**: Current build uses 26,918/28,672 bytes (93%, 1,754 bytes free) - monitor size when adding features
+- **Split Keyboard Stability**: Uses `SPLIT_WATCHDOG_ENABLE` and reduced `RGB_MATRIX_MAXIMUM_BRIGHTNESS` (100) for reliable split communication
 - **Private Documentation**: `release_notes/` and `.claude/` directories are excluded from version control (see .gitignore)
