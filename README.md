@@ -108,7 +108,64 @@ This firmware implements OS-aware keyboard shortcuts that automatically adapt to
 
 The firmware uses OS detection to automatically apply the correct shortcuts when you plug in the keyboard. If OS detection is not available, the firmware defaults to macOS shortcuts. All shortcuts provide continuous key press support - holding down a key will repeat the action (useful for mouse wheel scrolling with acceleration).
 
+## Split Keyboard Stability
+
+This firmware includes stability enhancements for split keyboard communication:
+
+### Applied Settings
+| Setting | Value | Purpose |
+|---------|-------|---------|
+| `RGB_MATRIX_MAXIMUM_BRIGHTNESS` | 100 (default: 120) | Reduce power consumption to stabilize communication |
+| `SPLIT_WATCHDOG_ENABLE` | yes | Auto-recovery when communication is lost |
+| `SPLIT_WATCHDOG_TIMEOUT` | 3000ms | Automatic recovery after 3 seconds of communication loss |
+
+### Issue Resolved
+- **Symptom**: Slave keyboard stops responding during LED effect switching
+- **Cause**: Power overconsumption + communication overload from multiple RM_NEXT keys
+- **Solution**: Brightness limit + watchdog + removed duplicate RM_NEXT keys (3→1)
+
+## Firmware Optimization
+
+This firmware has been optimized for size while maintaining full functionality:
+
+### Current Build Stats (2025-11-30)
+- **Firmware Size**: 26,918 / 28,672 bytes (93%, 1,754 bytes free)
+- **Supported Boards**: Iris Rev7 (HEX), Iris CE Rev1 (UF2)
+
+### Optimization Applied
+| Optimization | Impact |
+|-------------|--------|
+| `CONSOLE_ENABLE = no` | ~1,000-1,500 bytes saved |
+| `const` → `#define` conversion | Minor savings |
+| Selective RGB Matrix effects | Reduced from 45 to 30 effects |
+| `SPLIT_WATCHDOG_ENABLE = yes` | Split communication stability |
+
+### RGB Matrix Effects (30 enabled)
+- **Basic (5)**: Solid Color, Alpha Mods, Gradient Up/Down, Gradient Left/Right, Breathing
+- **Cycle (8)**: All, Left/Right, Up/Down, Out/In, Out/In Dual, Pinwheel, Spiral, Rainbow Moving Chevron
+- **Hue (3)**: Breathing, Pendulum, Wave
+- **Special (7)**: Raindrops, Jellybean Raindrops, Pixel Rain, Pixel Flow, Pixel Fractal, Typing Heatmap, Digital Rain
+- **Reactive (7)**: Simple, Standard, Wide, Cross, Nexus, Splash, Solid Splash
+
 ## Build Instructions
+
+### Build Commands
+```bash
+# Rev7 (ATmega32u4 - HEX file)
+qmk compile -kb keebio/iris/rev7 -km zerodice0
+
+# CE Rev1 (RP2040 - UF2 file)
+qmk compile -kb keebio/iris_ce/rev1 -km zerodice0
+```
+
+### Flash Firmware
+```bash
+# Rev7
+qmk flash -kb keebio/iris/rev7 -km zerodice0
+
+# CE Rev1 - Copy UF2 to RPI-RP2 drive
+```
+
 For detailed build instructions, please check the [QMK Documentation](https://docs.qmk.fm/#/).
 
 ## License

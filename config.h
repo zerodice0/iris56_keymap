@@ -2,6 +2,11 @@
 // 30개 효과 (기본 + 순환 + 반응형 + 특수 + 색조 변화)
 // ============================================================================
 
+// Split Keyboard 안정성 설정
+#undef RGB_MATRIX_MAXIMUM_BRIGHTNESS
+#define RGB_MATRIX_MAXIMUM_BRIGHTNESS 100  // 전력 소비 제한으로 통신 안정화 (기본값 120에서 감소)
+#define SPLIT_WATCHDOG_TIMEOUT 3000        // 통신 끊김 시 3초 후 자동 복구
+
 // 기본 효과 (5개)
 #define ENABLE_RGB_MATRIX_SOLID_COLOR
 #define ENABLE_RGB_MATRIX_ALPHA_MODS
