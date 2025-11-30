@@ -68,7 +68,6 @@
  * USAGE NOTES:
  * -----------
  * - OS detection happens automatically after USB connection
- * - RGB Matrix provides visual feedback (White=macOS, Blue=Windows, Green=Linux)
  * - If OS not detected, defaults to macOS shortcuts
  * - User can manually place these keycodes anywhere in their keymap
  *
@@ -110,16 +109,16 @@ enum custom_keycodes {
   MW_LEFT,      // Mouse wheel left
 };
 
-// Legacy macOS-specific constants (kept for backward compatibility in keymap)
-const uint16_t KC_EMOJI = LGUI(LCTL(KC_SPACE));
-const uint16_t KC_AG = OSM(MOD_LALT|MOD_LGUI);
+// Legacy macOS-specific macros (optimized from const for firmware size)
+#define KC_EMOJI LGUI(LCTL(KC_SPACE))
+#define KC_AG OSM(MOD_LALT|MOD_LGUI)
 
-const uint16_t GO_BACK = LGUI(KC_LBRC); // Go Backward on MacOS Browser
-const uint16_t GO_FORWARD = LGUI(KC_RBRC); // Go Forward on MacOS Browser
-const uint16_t GO_UPPER = LGUI(KC_UP); // Go Upper on MacOS Finder
-const uint16_t GO_LOWER = LGUI(KC_DOWN); // Go Lower on MacOS Finder
+#define GO_BACK LGUI(KC_LBRC)    // Go Backward on MacOS Browser
+#define GO_FORWARD LGUI(KC_RBRC) // Go Forward on MacOS Browser
+#define GO_UPPER LGUI(KC_UP)     // Go Upper on MacOS Finder
+#define GO_LOWER LGUI(KC_DOWN)   // Go Lower on MacOS Finder
 
-const uint16_t TAP_P = LGUI(KC_GRV);
+#define TAP_P LGUI(KC_GRV)
 
 // BACKWARD COMPATIBILITY: Old macOS-specific screenshot shortcuts
 // These aliases map old keycodes to new OS-agnostic custom keycodes
@@ -352,7 +351,7 @@ const uint16_t PROGMEM keymaps[][MATRIX_ROWS][MATRIX_COLS] = {
 
   [_BOTH_UNDER] = LAYOUT(
   //├────────┼────────┼────────┼────────┼────────┼────────┼────────┐        ┌────────┼────────┼────────┼────────┼────────┼────────┼────────┤
-     _______, _______, _______, _______, _______, _______,                            _______, _______, _______, _______, _______, QK_BOOT,
+     RM_NEXT, _______, _______, _______, _______, _______,                         _______, _______, _______, _______, _______, QK_BOOT,
   //┌────────┬────────┬────────┬────────┬────────┬────────┐                          ┌────────┬────────┬────────┬────────┬────────┬────────┐
      KC_LPRN, KC_RPRN, KC_EQL,  KC_GT,   KC_LCBR, KC_RCBR,                            _______, _______, _______, _______, _______, _______,
   //├────────┼────────┼────────┼────────┼────────┼────────┤                          ├────────┼────────┼────────┼────────┼────────┼────────┤
@@ -492,36 +491,10 @@ bool process_record_user(uint16_t keycode, keyrecord_t *record) {
 }
 
 // OS detection callback - automatically invoked when OS is detected
+// Note: LED visual feedback removed to save firmware space (~142 bytes)
+// OS detection still works for screenshots, language switch, mouse wheel direction
 bool process_detected_host_os_user(os_variant_t detected_os) {
     current_os = detected_os;
     os_detected = true;
-
-    // Optional: Visual feedback via RGB Matrix
-    #ifdef RGB_MATRIX_ENABLE
-    switch (detected_os) {
-        case OS_MACOS:
-        case OS_IOS:
-            // White color for macOS/iOS
-            rgb_matrix_mode_noeeprom(RGB_MATRIX_SOLID_COLOR);
-            rgb_matrix_sethsv_noeeprom(0, 0, 255);
-            break;
-        case OS_WINDOWS:
-            // Blue color for Windows
-            rgb_matrix_mode_noeeprom(RGB_MATRIX_SOLID_COLOR);
-            rgb_matrix_sethsv_noeeprom(170, 255, 255);
-            break;
-        case OS_LINUX:
-            // Green color for Linux
-            rgb_matrix_mode_noeeprom(RGB_MATRIX_SOLID_COLOR);
-            rgb_matrix_sethsv_noeeprom(85, 255, 255);
-            break;
-        default:
-            // Yellow for unsure/unknown
-            rgb_matrix_mode_noeeprom(RGB_MATRIX_SOLID_COLOR);
-            rgb_matrix_sethsv_noeeprom(43, 255, 255);
-            break;
-    }
-    #endif
-
     return true;
 }
