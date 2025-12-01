@@ -60,7 +60,7 @@ This firmware implements OS-aware keyboard shortcuts that automatically adapt to
 | Feature | macOS/iOS | Windows | Linux |
 |---------|-----------|---------|-------|
 | Screenshot shortcuts | ✅ Full support (Cmd+Shift+3/4/5) | ✅ Snipping Tool (Win+Shift+S) | ✅ PrtScn variants |
-| Language switching | ✅ Ctrl+Space / Caps Lock | ✅ Right Alt | ✅ Shift+Space |
+| Language switching | ✅ F19 (manual setup) / Caps Lock | ✅ Right Alt | ✅ Shift+Space |
 | Mouse wheel direction | ✅ Natural scrolling | ✅ Reversed scrolling | ✅ Reversed scrolling |
 | Mouse control | ✅ Full support | ✅ Full support | ✅ Full support |
 
@@ -94,10 +94,21 @@ This firmware implements OS-aware keyboard shortcuts that automatically adapt to
 
 #### Language Switching
 - **LANG_SW**: OS-aware language/input switching
-  - macOS: Ctrl+Space
+  - macOS: **F19** (⚠️ Requires manual setup - see below)
   - iOS: Caps Lock
   - Windows: Right Alt (Language bar)
   - Linux: Shift+Space (IBus/Fcitx)
+
+> **⚠️ macOS Language Switching Setup Required**
+>
+> The firmware sends F19 key for language switching on macOS. Since F19 is not a standard shortcut, you must manually configure it:
+>
+> 1. Open **System Settings** → **Keyboard** → **Keyboard Shortcuts**
+> 2. Select **Input Sources** from the left sidebar
+> 3. Click on "Select the previous input source" shortcut
+> 4. Press **F19** on your keyboard to set it as the new shortcut
+>
+> Without this setup, the language switch key will not work on macOS.
 
 #### Mouse Wheel Direction
 - **MW_RIGHT/UP/DOWN/LEFT**: Automatically adapts to OS scrolling conventions

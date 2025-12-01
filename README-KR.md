@@ -60,7 +60,7 @@ PCB 보드에 기본적으로 설치되어있는 rules.mk에는 `VIA_ENABLE` 옵
 | 기능 | macOS/iOS | Windows | Linux |
 |------|-----------|---------|-------|
 | 스크린샷 단축키 | ✅ 완전 지원 (Cmd+Shift+3/4/5) | ✅ 캡처 도구 (Win+Shift+S) | ✅ PrtScn 변형 |
-| 언어 전환 | ✅ Ctrl+Space / Caps Lock | ✅ Right Alt | ✅ Shift+Space |
+| 언어 전환 | ✅ F19 (수동 설정) / Caps Lock | ✅ Right Alt | ✅ Shift+Space |
 | 마우스 휠 방향 | ✅ 자연스러운 스크롤 | ✅ 역방향 스크롤 | ✅ 역방향 스크롤 |
 | 마우스 제어 | ✅ 완전 지원 | ✅ 완전 지원 | ✅ 완전 지원 |
 
@@ -94,10 +94,21 @@ PCB 보드에 기본적으로 설치되어있는 rules.mk에는 `VIA_ENABLE` 옵
 
 #### 언어 전환
 - **LANG_SW**: OS 인식 언어/입력 소스 전환
-  - macOS: Ctrl+Space
+  - macOS: **F19** (⚠️ 수동 설정 필요 - 아래 참조)
   - iOS: Caps Lock
   - Windows: Right Alt (언어 표시줄)
   - Linux: Shift+Space (IBus/Fcitx)
+
+> **⚠️ macOS 언어 전환 설정 필수**
+>
+> 이 펌웨어는 macOS에서 언어 전환 시 F19 키를 전송합니다. F19는 표준 단축키가 아니므로 수동으로 설정해야 합니다:
+>
+> 1. **시스템 설정** → **키보드** → **키보드 단축키** 열기
+> 2. 왼쪽 사이드바에서 **입력 소스** 선택
+> 3. "이전 입력 소스 선택" 단축키 클릭
+> 4. 키보드에서 **F19** 키를 눌러 새 단축키로 설정
+>
+> 이 설정을 하지 않으면 macOS에서 언어 전환 키가 작동하지 않습니다.
 
 #### 마우스 휠 방향
 - **MW_RIGHT/UP/DOWN/LEFT**: OS 스크롤 규칙에 자동 적응

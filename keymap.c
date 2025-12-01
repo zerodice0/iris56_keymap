@@ -271,7 +271,8 @@ uint16_t get_language_switch(void) {
 
     switch (current_os) {
         case OS_MACOS:
-            return LCTL(KC_SPC);   // Ctrl+Space
+            return KC_F19; // F19 for delay setting
+            // return LCTL(KC_SPC);   // Ctrl+Space
         case OS_IOS:
             return KC_CAPS; // Caps Lock
         case OS_WINDOWS:
