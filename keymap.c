@@ -10,65 +10,46 @@
 
 /**
  * ============================================================================
- * OS-AGNOSTIC KEYBOARD SHORTCUTS
+ * macOS KEYBOARD SHORTCUTS
  * ============================================================================
  *
- * This keymap implements OS-aware keyboard shortcuts that automatically adapt
- * to the detected operating system (macOS, Windows, Linux).
+ * This keymap implements fixed macOS shortcuts.
  *
  * CUSTOM KEYCODES:
  * ---------------
  * SC_FULL      - Screenshot: Full screen
- *                macOS:   Cmd+Shift+3
- *                Windows: Win+Shift+S (Snipping Tool)
- *                Linux:   PrtScn
+ *                macOS: Cmd+Shift+3
  *
  * SC_AREA      - Screenshot: Area selection
- *                macOS:   Cmd+Shift+4
- *                Windows: Win+Shift+S (Snipping Tool)
- *                Linux:   Shift+PrtScn
+ *                macOS: Cmd+Shift+4
  *
  * SC_MENU      - Screenshot: Menu/Options
- *                macOS:   Cmd+Shift+5 (Screenshot menu)
- *                Windows: Win+Shift+S (Snipping Tool)
- *                Linux:   PrtScn
+ *                macOS: Cmd+Shift+5 (Screenshot menu)
  *
  * SC_CLIP_FULL - Screenshot to clipboard: Full screen
- *                macOS:   Cmd+Ctrl+Shift+3
- *                Windows: Win+Shift+S (saves to clipboard)
- *                Linux:   Ctrl+PrtScn
+ *                macOS: Cmd+Ctrl+Shift+3
  *
  * SC_CLIP_AREA - Screenshot to clipboard: Area selection
- *                macOS:   Cmd+Ctrl+Shift+4
- *                Windows: Win+Shift+S (saves to clipboard)
- *                Linux:   Ctrl+Shift+PrtScn
+ *                macOS: Cmd+Ctrl+Shift+4
  *
  * LANG_SW      - Language/Input source switching
- *                macOS:   Ctrl+Space
- *                iOS:     Caps Lock
- *                Windows: Right Alt
- *                Linux:   Shift+Space
+ *                macOS: F19
  *
  * MW_RIGHT     - Mouse wheel right
- *                macOS/iOS:   Wheel right
- *                Windows/Linux: Wheel left (reversed)
+ *                Wheel right
  *
  * MW_UP        - Mouse wheel up
- *                macOS/iOS:   Wheel up
- *                Windows/Linux: Wheel down (reversed)
+ *                Wheel up
  *
  * MW_DOWN      - Mouse wheel down
- *                macOS/iOS:   Wheel down
- *                Windows/Linux: Wheel up (reversed)
+ *                Wheel down
  *
  * MW_LEFT      - Mouse wheel left
- *                macOS/iOS:   Wheel left
- *                Windows/Linux: Wheel right (reversed)
+ *                Wheel left
  *
  * USAGE NOTES:
  * -----------
- * - OS detection happens automatically after USB connection
- * - If OS not detected, defaults to macOS shortcuts
+ * - macOS shortcuts are used unconditionally.
  * - User can manually place these keycodes anywhere in their keymap
  *
  * MIGRATION FROM OLD SHORTCUTS:
@@ -94,15 +75,15 @@ enum custom_keycodes {
   RIGHT_UNDER,
   BOTH_UNDER,
   LEFT_UP,
-  // OS-agnostic screenshot keycodes
+  // macOS-oriented screenshot keycodes
   SC_FULL,      // Screenshot: Full screen capture
   SC_AREA,      // Screenshot: Area selection
   SC_MENU,      // Screenshot: Menu/Options (macOS only)
   SC_CLIP_FULL, // Screenshot to clipboard: Full screen
   SC_CLIP_AREA, // Screenshot to clipboard: Area selection
-  // OS-agnostic language switching
+  // macOS-oriented language switching
   LANG_SW,      // Language/Input source switching
-  // OS-agnostic mouse wheel keycodes
+  // macOS-oriented mouse wheel keycodes
   MW_RIGHT,     // Mouse wheel right
   MW_UP,        // Mouse wheel up
   MW_DOWN,      // Mouse wheel down
@@ -120,8 +101,14 @@ enum custom_keycodes {
 
 #define TAP_P LGUI(KC_GRV)
 
+// macOS language/input-switch key used for LANG_SW
+// This project assumes F19 is configured in macOS Input Source shortcuts.
+#ifndef MAC_LANG_SW_KEY
+#define MAC_LANG_SW_KEY KC_F19
+#endif
+
 // BACKWARD COMPATIBILITY: Old macOS-specific screenshot shortcuts
-// These aliases map old keycodes to new OS-agnostic custom keycodes
+// These aliases map old keycodes to the new macOS-oriented custom keycodes
 // User can replace these in keymap with SC_* keycodes directly
 #define KC_SG3  SC_FULL        // Full screen screenshot
 #define KC_SG4  SC_AREA        // Area selection screenshot
@@ -129,178 +116,78 @@ enum custom_keycodes {
 #define KC_SGC3 SC_CLIP_FULL   // Full screen to clipboard
 #define KC_SGC4 SC_CLIP_AREA   // Area selection to clipboard
 
-// OS detection variables for automatic mouse wheel direction adjustment
-static os_variant_t current_os = OS_UNSURE;
-static bool os_detected = false;
-
 // ============================================================================
-// OS-Agnostic Helper Functions
+// macOS Helper Functions
 // ============================================================================
-// These functions return the appropriate keycode for each OS
+// These functions return the macOS keycode behavior.
 
 /**
  * get_screenshot_full - Full screen screenshot
  * macOS:   Cmd+Shift+3
- * Windows: Win+Shift+S (Snipping Tool)
- * Linux:   PrtScn
+ * Windows/Linux are not supported in this profile
  */
 uint16_t get_screenshot_full(void) {
-    if (!os_detected) {
-        return LSG(KC_3);  // Default to macOS
-    }
-
-    switch (current_os) {
-        case OS_MACOS:
-        case OS_IOS:
-            return LSG(KC_3);  // Cmd+Shift+3
-        case OS_WINDOWS:
-            return G(S(KC_S));  // Win+Shift+S
-        case OS_LINUX:
-            return KC_PSCR;     // PrtScn
-        default:
-            return LSG(KC_3);   // Fallback to macOS
-    }
+    return LSG(KC_3);  // Cmd+Shift+3
 }
 
 /**
  * get_screenshot_area - Area selection screenshot
  * macOS:   Cmd+Shift+4
- * Windows: Win+Shift+S (Snipping Tool)
- * Linux:   Shift+PrtScn
+ * Windows/Linux are not supported in this profile
  */
 uint16_t get_screenshot_area(void) {
-    if (!os_detected) {
-        return LSG(KC_4);  // Default to macOS
-    }
-
-    switch (current_os) {
-        case OS_MACOS:
-        case OS_IOS:
-            return LSG(KC_4);   // Cmd+Shift+4
-        case OS_WINDOWS:
-            return G(S(KC_S));  // Win+Shift+S (same as full screen)
-        case OS_LINUX:
-            return S(KC_PSCR);  // Shift+PrtScn
-        default:
-            return LSG(KC_4);   // Fallback to macOS
-    }
+    return LSG(KC_4);   // Cmd+Shift+4
 }
 
 /**
  * get_screenshot_menu - Screenshot menu/options
  * macOS:   Cmd+Shift+5 (Screenshot menu)
- * Windows: Not available (uses Snipping Tool)
- * Linux:   Not available
+ * Windows/Linux are not supported in this profile
  */
 uint16_t get_screenshot_menu(void) {
-    if (!os_detected) {
-        return LSG(KC_5);  // Default to macOS
-    }
-
-    switch (current_os) {
-        case OS_MACOS:
-        case OS_IOS:
-            return LSG(KC_5);   // Cmd+Shift+5
-        case OS_WINDOWS:
-            return G(S(KC_S));  // Win+Shift+S (best alternative)
-        case OS_LINUX:
-            return KC_PSCR;     // PrtScn (best alternative)
-        default:
-            return LSG(KC_5);   // Fallback to macOS
-    }
+    return LSG(KC_5);   // Cmd+Shift+5
 }
 
 /**
  * get_screenshot_clip_full - Full screen screenshot to clipboard
  * macOS:   Cmd+Ctrl+Shift+3
- * Windows: Win+Shift+S (goes to clipboard by default)
- * Linux:   Ctrl+PrtScn
+ * Windows/Linux are not supported in this profile
  */
 uint16_t get_screenshot_clip_full(void) {
-    if (!os_detected) {
-        return LSG(LCTL(KC_3));  // Default to macOS
-    }
-
-    switch (current_os) {
-        case OS_MACOS:
-        case OS_IOS:
-            return LSG(LCTL(KC_3));  // Cmd+Ctrl+Shift+3
-        case OS_WINDOWS:
-            return G(S(KC_S));       // Win+Shift+S
-        case OS_LINUX:
-            return C(KC_PSCR);       // Ctrl+PrtScn
-        default:
-            return LSG(LCTL(KC_3));  // Fallback to macOS
-    }
+    return LSG(LCTL(KC_3));  // Cmd+Ctrl+Shift+3
 }
 
 /**
  * get_screenshot_clip_area - Area selection screenshot to clipboard
  * macOS:   Cmd+Ctrl+Shift+4
- * Windows: Win+Shift+S (goes to clipboard by default)
- * Linux:   Ctrl+Shift+PrtScn
+ * Windows/Linux are not supported in this profile
  */
 uint16_t get_screenshot_clip_area(void) {
-    if (!os_detected) {
-        return LSG(LCTL(KC_4));  // Default to macOS
-    }
-
-    switch (current_os) {
-        case OS_MACOS:
-        case OS_IOS:
-            return LSG(LCTL(KC_4));  // Cmd+Ctrl+Shift+4
-        case OS_WINDOWS:
-            return G(S(KC_S));       // Win+Shift+S
-        case OS_LINUX:
-            return C(S(KC_PSCR));    // Ctrl+Shift+PrtScn
-        default:
-            return LSG(LCTL(KC_4));  // Fallback to macOS
-    }
+    return LSG(LCTL(KC_4));  // Cmd+Ctrl+Shift+4
 }
 
 /**
  * get_language_switch - Language/Input source switching
- * macOS:   Ctrl+Space (Spotlight/Input switching)
- * Windows: Right Alt (Language bar)
- * Linux:   Left Shift + Space (common default)
+ * macOS: F19 (Input source switching)
  */
 uint16_t get_language_switch(void) {
-    if (!os_detected) {
-        return LCTL(KC_SPC);  // Default to macOS
-    }
-
-    switch (current_os) {
-        case OS_MACOS:
-            return KC_F19; // F19 for delay setting
-            // return LCTL(KC_SPC);   // Ctrl+Space
-        case OS_IOS:
-            return KC_CAPS; // Caps Lock
-        case OS_WINDOWS:
-            return KC_RALT;      // Right Alt
-        case OS_LINUX:
-            return LSFT(KC_SPC);      // Left Shift + Space
-        default:
-            return LCTL(KC_SPC);   // Fallback to Ctrl+Space
-    }
+    return MAC_LANG_SW_KEY;
 }
 
 /**
  * get_mouse_wheel - Mouse wheel direction mapping
- * macOS/iOS: Natural scrolling (MS_WHLR, MS_WHLU, MS_WHLD, MS_WHLL)
- * Windows/Linux: Reversed scrolling (MS_WHLL, MS_WHLD, MS_WHLU, MS_WHLR)
+ * Natural scrolling (MS_WHLR, MS_WHLU, MS_WHLD, MS_WHLL)
  */
 uint16_t get_mouse_wheel(uint16_t direction) {
-    bool is_mac = (current_os == OS_MACOS || current_os == OS_IOS);
-
     switch (direction) {
         case MW_RIGHT:
-            return is_mac ? MS_WHLR : MS_WHLL;
+            return MS_WHLR;
         case MW_UP:
-            return is_mac ? MS_WHLU : MS_WHLD;
+            return MS_WHLU;
         case MW_DOWN:
-            return is_mac ? MS_WHLD : MS_WHLU;
+            return MS_WHLD;
         case MW_LEFT:
-            return is_mac ? MS_WHLL : MS_WHLR;
+            return MS_WHLL;
         default:
             return KC_NO;
     }
@@ -383,61 +270,49 @@ const uint16_t PROGMEM keymaps[][MATRIX_ROWS][MATRIX_COLS] = {
 bool process_record_user(uint16_t keycode, keyrecord_t *record) {
   switch (keycode) {
     // ========================================================================
-    // OS-Agnostic Screenshot Keycodes
+    // macOS Screenshot Keycodes
     // ========================================================================
     case SC_FULL:
       if (record->event.pressed) {
-        register_code16(get_screenshot_full());
-      } else {
-        unregister_code16(get_screenshot_full());
+        tap_code16(get_screenshot_full());
       }
       return false;
 
     case SC_AREA:
       if (record->event.pressed) {
-        register_code16(get_screenshot_area());
-      } else {
-        unregister_code16(get_screenshot_area());
+        tap_code16(get_screenshot_area());
       }
       return false;
 
     case SC_MENU:
       if (record->event.pressed) {
-        register_code16(get_screenshot_menu());
-      } else {
-        unregister_code16(get_screenshot_menu());
+        tap_code16(get_screenshot_menu());
       }
       return false;
 
     case SC_CLIP_FULL:
       if (record->event.pressed) {
-        register_code16(get_screenshot_clip_full());
-      } else {
-        unregister_code16(get_screenshot_clip_full());
+        tap_code16(get_screenshot_clip_full());
       }
       return false;
 
     case SC_CLIP_AREA:
       if (record->event.pressed) {
-        register_code16(get_screenshot_clip_area());
-      } else {
-        unregister_code16(get_screenshot_clip_area());
+        tap_code16(get_screenshot_clip_area());
       }
       return false;
 
     // ========================================================================
-    // OS-Agnostic Language Switching
+    // macOS Language Switching
     // ========================================================================
     case LANG_SW:
       if (record->event.pressed) {
-        register_code16(get_language_switch());
-      } else {
-        unregister_code16(get_language_switch());
+        tap_code16(get_language_switch());
       }
       return false;
 
     // ========================================================================
-    // OS-Agnostic Mouse Wheel
+    // macOS Mouse Wheel
     // ========================================================================
     case MW_RIGHT:
     case MW_UP:
@@ -489,13 +364,4 @@ bool process_record_user(uint16_t keycode, keyrecord_t *record) {
       break;
   }
   return true;
-}
-
-// OS detection callback - automatically invoked when OS is detected
-// Note: LED visual feedback removed to save firmware space (~142 bytes)
-// OS detection still works for screenshots, language switch, mouse wheel direction
-bool process_detected_host_os_user(os_variant_t detected_os) {
-    current_os = detected_os;
-    os_detected = true;
-    return true;
 }
