@@ -4,6 +4,10 @@
 #include <stdint.h>
 #include QMK_KEYBOARD_H
 
+#ifdef SPLIT_KEY_ORDER
+    #include "transport.h"
+#endif
+
 #ifdef RGB_MATRIX_ENABLE
     #include "rgb_matrix.h"
 #endif
@@ -203,6 +207,67 @@ void matrix_output_unselect_delay(uint8_t line, bool key_pressed) {
 
 // Constant indices let AVR test the board-defined column I/O bits directly.
 _Static_assert(MATRIX_COLS == 6, "Iris row scanner reads six columns");
+
+#ifdef MATRIX_IDLE_COL2ROW
+_Static_assert(MATRIX_ROWS_PER_HAND == 5, "Iris idle matrix drives five rows");
+#define PORT_PIN(port, pin) (((pin) >> PORT_SHIFTER) == PIN##port##_ADDRESS ? _BV((pin) & 7) : 0)
+#define PORT_MASK5(port, pins) (PORT_PIN(port, (pins)[0]) | PORT_PIN(port, (pins)[1]) | PORT_PIN(port, (pins)[2]) | PORT_PIN(port, (pins)[3]) | PORT_PIN(port, (pins)[4]))
+#define PORT_MASK6(port, pins) (PORT_MASK5(port, pins) | PORT_PIN(port, (pins)[5]))
+#define PORT_COLS_HIGH(port, mask) (!(mask) || (PIN##port & (mask)) == (mask))
+#define COLS_HIGH(port, pins) PORT_COLS_HIGH(port, PORT_MASK6(port, pins))
+#define HALF_COLS_HIGH(pins) (COLS_HIGH(B, pins) && COLS_HIGH(C, pins) && COLS_HIGH(D, pins) && COLS_HIGH(E, pins) && COLS_HIGH(F, pins))
+
+bool matrix_idle_columns_high(void) {
+    // B5 and D7 serve as rows on the opposite half, so never combine these masks.
+    return is_keyboard_left() ? HALF_COLS_HIGH(((const pin_t[])MATRIX_COL_PINS)) : HALF_COLS_HIGH(((const pin_t[])MATRIX_COL_PINS_RIGHT));
+}
+
+#define DRIVE_ROWS(port) do { \
+    const uint8_t mask = left ? PORT_MASK5(port, ((const pin_t[])MATRIX_ROW_PINS)) : PORT_MASK5(port, ((const pin_t[])MATRIX_ROW_PINS_RIGHT)); \
+    if (mask && selected) { \
+        PORT##port &= (uint8_t)~mask; \
+        DDR##port |= mask; \
+    } else if (mask) { \
+        DDR##port &= (uint8_t)~mask; \
+        PORT##port |= mask; \
+    } \
+} while (0)
+
+void matrix_idle_select_rows(bool selected) {
+    const bool left = is_keyboard_left();
+    ATOMIC_BLOCK(ATOMIC_FORCEON) {
+        DRIVE_ROWS(B);
+        DRIVE_ROWS(C);
+        DRIVE_ROWS(D);
+        DRIVE_ROWS(E);
+        DRIVE_ROWS(F);
+    }
+}
+#define INIT_MATRIX_PORT(port) do { \
+    const uint8_t mask = left ? PORT_MASK5(port, ((const pin_t[])MATRIX_ROW_PINS)) | PORT_MASK6(port, ((const pin_t[])MATRIX_COL_PINS)) \
+                              : PORT_MASK5(port, ((const pin_t[])MATRIX_ROW_PINS_RIGHT)) | PORT_MASK6(port, ((const pin_t[])MATRIX_COL_PINS_RIGHT)); \
+    if (mask) { \
+        DDR##port &= (uint8_t)~mask; \
+        PORT##port |= mask; \
+    } \
+} while (0)
+
+void matrix_init_pins(void) {
+    const bool left = is_keyboard_left();
+    ATOMIC_BLOCK(ATOMIC_FORCEON) {
+        INIT_MATRIX_PORT(B);
+        INIT_MATRIX_PORT(C);
+        INIT_MATRIX_PORT(D);
+        INIT_MATRIX_PORT(E);
+        INIT_MATRIX_PORT(F);
+    }
+}
+
+#undef INIT_MATRIX_PORT
+#undef DRIVE_ROWS
+#undef HALF_COLS_HIGH
+#undef COLS_HIGH
+#endif
 #define READ_COL(pins, i, value) \
     if (!gpio_read_pin((pins)[i])) (value) |= _BV(i)
 #define READ_COLS(pins, value)       \
@@ -369,15 +434,62 @@ bool process_detected_host_os_user(os_variant_t detected_os) {
 }
 
 #ifdef __AVR__
+#    ifdef SPLIT_MATRIX_NOTIFY
+bool split_notify_skip_sleep(void);
+#        ifdef KEYBOARD_IDLE_SCHEDULER
+bool keyboard_idle_continue(void);
+uint8_t lufa_idle_usb_begin(void);
+void lufa_idle_usb_end(uint8_t endpoint);
+#        endif
+#    endif
 // One scan per wakeup: idle until the next interrupt (1 ms timer, USB or split
 // serial) instead of spinning.
 void housekeeping_task_user(void) {
+#    ifdef SPLIT_KEY_ORDER
+    // Only foreground matrix processing queues events. INT0 still has to be
+    // checked at every sleep boundary because it can signal a new peer alert.
+    if (is_keyboard_master() && split_key_order_pending()) return;
+#    endif
+#    if defined(KEYBOARD_IDLE_SCHEDULER) && defined(SPLIT_MATRIX_NOTIFY)
+    const bool left = is_keyboard_left();
+#        define IDLE_COL_MASK(port) (left ? PORT_MASK6(port, ((const pin_t[])MATRIX_COL_PINS)) : PORT_MASK6(port, ((const pin_t[])MATRIX_COL_PINS_RIGHT)))
+    const uint8_t cols_b = IDLE_COL_MASK(B), cols_c = IDLE_COL_MASK(C), cols_d = IDLE_COL_MASK(D), cols_e = IDLE_COL_MASK(E), cols_f = IDLE_COL_MASK(F);
+#        undef IDLE_COL_MASK
+    const uint8_t ep = lufa_idle_usb_begin();
+    SMCR = _BV(SE); // IDLE; leave SE armed only inside this loop.
+    do {
+        cli();
+        // An alert serviced after the last wake check must not be slept through.
+        if (split_notify_skip_sleep()) {
+            sei();
+            break;
+        }
+        sei();
+        sleep_cpu();
+    } while (PORT_COLS_HIGH(B, cols_b) && PORT_COLS_HIGH(C, cols_c) && PORT_COLS_HIGH(D, cols_d) &&
+             PORT_COLS_HIGH(E, cols_e) && PORT_COLS_HIGH(F, cols_f) && keyboard_idle_continue());
+    SMCR = 0;
+    lufa_idle_usb_end(ep);
+#    else
     cli();
+#        ifdef SPLIT_MATRIX_NOTIFY
+    if (split_notify_skip_sleep()) {
+        sei();
+        return;
+    }
+#        endif
     set_sleep_mode(SLEEP_MODE_IDLE);
     sleep_enable();
     // AVR executes the instruction immediately following SEI before servicing an interrupt.
     sei();
     sleep_cpu();
     sleep_disable();
+#    endif
 }
+#endif
+#ifdef MATRIX_IDLE_COL2ROW
+#    undef PORT_COLS_HIGH
+#    undef PORT_MASK6
+#    undef PORT_MASK5
+#    undef PORT_PIN
 #endif

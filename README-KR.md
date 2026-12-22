@@ -129,8 +129,8 @@ PCB 보드에 기본적으로 설치되어있는 rules.mk에는 `VIA_ENABLE` 옵
 이 펌웨어는 전체 기능을 유지하면서 용량 최적화가 적용되었습니다:
 
 ### 현재 빌드 정보 (2026-12-22)
-- **펌웨어 용량**: 24,440 / 28,672 bytes (85%, 4,232 bytes 여유, Rev7, QMK 0.30.13, avr-gcc 15.2)
-- **정적 RAM**: 1,295 / 2,560 bytes
+- **펌웨어 용량**: 27,306 / 28,672 bytes (95%, 1,366 bytes 여유, Rev7, QMK 0.35.2 포크, avr-gcc 15.2)
+- **정적 RAM**: 818 / 2,560 bytes
 - **지원 보드**: Iris Rev7 (HEX), Iris CE Rev1 (UF2)
 
 ### 적용된 최적화
@@ -142,9 +142,10 @@ PCB 보드에 기본적으로 설치되어있는 rules.mk에는 `VIA_ENABLE` 옵
 | 눌림 즉시 전송 (`debounce.c`) | 눌림은 바로 전송하고, 뗌에만 5ms 디바운스를 적용 |
 | 반쪽별 LED 전송 (Rev7) | 각 반쪽이 68개가 아니라 자기 LED 34개의 데이터만 전송 |
 | 스캔 사이 유휴 (Rev7) | CPU가 계속 돌지 않고 다음 인터럽트까지 대기 |
+| 양쪽 키 순서 유지 (Rev7) | 양쪽에서 거의 동시에 누른 키를 감지한 순서대로 전송 |
 | 쓰지 않는 키 기능 끔 | Magic, Space Cadet, Grave Escape 키코드는 사용할 수 없음 |
 
-접점이 처음 닫힐 때 바로 전송하므로, 스위치가 낡았거나 전기 노이즈가 있으면 키가 한 번 더 눌린 것처럼 입력될 수 있습니다. 그런 증상이 있으면 `rules.mk`에서 `DEBOUNCE_TYPE = sym_defer_g`로 바꾸고 `SRC += debounce.c`를 지우면 이전 동작으로 돌아갑니다.
+접점이 처음 닫힐 때 바로 전송하므로, 스위치가 낡았거나 전기 노이즈가 있으면 키가 한 번 더 눌린 것처럼 입력될 수 있습니다. 그런 증상이 있으면 `rules.mk`에서 `DEBOUNCE_TYPE = sym_defer_g`로 바꾸고, `SRC += debounce.c`를 지우고, `MATRIX_IDLE_COL2ROW ?= no`와 `KEYBOARD_IDLE_SCHEDULER ?= no`로 바꾸면 이전 동작으로 돌아갑니다.
 
 ### RGB Matrix 효과 (30개 활성화)
 - **기본 (5개)**: Solid Color, Alphas Mods, Gradient Up/Down, Gradient Left/Right, Breathing
@@ -158,6 +159,7 @@ PCB 보드에 기본적으로 설치되어있는 rules.mk에는 `VIA_ENABLE` 옵
 ### 빌드 명령어
 ```bash
 # Rev7 (ATmega32u4 - HEX 파일)
+# https://github.com/zerodice0/qmk_firmware 의 iris-perf 브랜치(QMK 0.35.2)가 필요합니다
 qmk compile -kb keebio/iris/rev7 -km zerodice0
 
 # CE Rev1 (RP2040 - UF2 파일)
@@ -167,6 +169,8 @@ qmk compile -kb keebio/iris_ce/rev1 -km zerodice0
 ### 펌웨어 플래시
 ```bash
 # Rev7
+# TRRS 케이블을 뽑고 양쪽에 같은 펌웨어를 플래시한 뒤 다시 연결합니다.
+# 양쪽 통신 방식이 원본 QMK와 달라서 한쪽만 바꾸면 함께 동작하지 않습니다.
 qmk flash -kb keebio/iris/rev7 -km zerodice0
 
 # CE Rev1 - UF2 파일을 RPI-RP2 드라이브에 복사

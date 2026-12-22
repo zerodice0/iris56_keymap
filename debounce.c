@@ -17,14 +17,18 @@ static debounce_row_t timers[MATRIX_ROWS_PER_HAND];
 static fast_timer_t last_time;
 static bool busy;
 
-void debounce_init(uint8_t num_rows) {
-    memset(timers, 0, num_rows * sizeof(*timers));
+#ifdef MATRIX_IDLE_COL2ROW
+bool debounce_is_busy(void) {
+    return busy;
+}
+#endif
+
+void debounce_init(void) {
+    memset(timers, 0, sizeof(timers));
     busy = false;
 }
 
-void debounce_free(void) {}
-
-bool debounce(matrix_row_t raw[], matrix_row_t cooked[], uint8_t num_rows, bool changed) {
+bool debounce(matrix_row_t raw[], matrix_row_t cooked[], bool changed) {
     if (!busy && !changed) {
         return false;
     }
@@ -41,7 +45,7 @@ bool debounce(matrix_row_t raw[], matrix_row_t cooked[], uint8_t num_rows, bool 
     const matrix_row_t d2 = -(matrix_row_t)((elapsed >> 2) & 1);
     matrix_row_t active = 0;
     matrix_row_t toggled = 0;
-    for (uint8_t r = 0; r < num_rows; ++r) {
+    for (uint8_t r = 0; r < MATRIX_ROWS_PER_HAND; ++r) {
         debounce_row_t *const t = &timers[r];
         const matrix_row_t sample = raw[r];
         const matrix_row_t previous = cooked[r];

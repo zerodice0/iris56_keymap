@@ -9,6 +9,9 @@
 #define SPLIT_WATCHDOG_TIMEOUT 3000        // 부팅 후 3초 안에 master와 통신하지 못하면 slave 재시작
 #ifdef __AVR__
 #    define WS2812_LED_COUNT 34            // Rev7: 각 반쪽에서 실제 LED 34개에만 전송 (기본값은 양쪽 합계 68개)
+#    ifdef RGB_MATRIX_PIXEL_FLOW_LOCAL
+#        define RGB_MATRIX_PIXEL_FLOW_LOCAL_LED_COUNT WS2812_LED_COUNT
+#    endif
 #endif
 
 // 레이어 5개는 8비트로 충분 (기본 16비트)

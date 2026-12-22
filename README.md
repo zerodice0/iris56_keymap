@@ -129,8 +129,8 @@ This firmware includes stability enhancements for split keyboard communication:
 This firmware has been optimized for size while maintaining full functionality:
 
 ### Current Build Stats (2026-12-22)
-- **Firmware Size**: 24,440 / 28,672 bytes (85%, 4,232 bytes free; Rev7, QMK 0.30.13, avr-gcc 15.2)
-- **Static RAM**: 1,295 / 2,560 bytes
+- **Firmware Size**: 27,306 / 28,672 bytes (95%, 1,366 bytes free; Rev7, QMK 0.35.2 fork, avr-gcc 15.2)
+- **Static RAM**: 818 / 2,560 bytes
 - **Supported Boards**: Iris Rev7 (HEX), Iris CE Rev1 (UF2)
 
 ### Optimization Applied
@@ -142,9 +142,10 @@ This firmware has been optimized for size while maintaining full functionality:
 | Eager key press (`debounce.c`) | A press is sent immediately; only the release waits for the 5 ms debounce |
 | Per-half LED transfer (Rev7) | Each half sends data for its own 34 LEDs instead of all 68 |
 | Idle between scans (Rev7) | The CPU sleeps until the next interrupt instead of spinning |
+| Key order across halves (Rev7) | Near-simultaneous presses on the two halves are sent in the order they were detected |
 | Unused key features off | Magic, Space Cadet and Grave Escape keycodes are not available |
 
-Because a press is sent on the first contact, a worn switch or electrical noise can show up as an extra key press. If that happens, set `DEBOUNCE_TYPE = sym_defer_g` and remove `SRC += debounce.c` in `rules.mk` to go back to the previous behavior.
+Because a press is sent on the first contact, a worn switch or electrical noise can show up as an extra key press. If that happens, set `DEBOUNCE_TYPE = sym_defer_g`, remove `SRC += debounce.c` and set both `MATRIX_IDLE_COL2ROW ?= no` and `KEYBOARD_IDLE_SCHEDULER ?= no` in `rules.mk` to go back to the previous behavior.
 
 ### RGB Matrix Effects (30 enabled)
 - **Basic (5)**: Solid Color, Alphas Mods, Gradient Up/Down, Gradient Left/Right, Breathing
@@ -158,6 +159,7 @@ Because a press is sent on the first contact, a worn switch or electrical noise 
 ### Build Commands
 ```bash
 # Rev7 (ATmega32u4 - HEX file)
+# Requires the iris-perf branch of https://github.com/zerodice0/qmk_firmware (QMK 0.35.2)
 qmk compile -kb keebio/iris/rev7 -km zerodice0
 
 # CE Rev1 (RP2040 - UF2 file)
@@ -166,7 +168,8 @@ qmk compile -kb keebio/iris_ce/rev1 -km zerodice0
 
 ### Flash Firmware
 ```bash
-# Rev7
+# Rev7 - Unplug the TRRS cable, flash both halves with the same firmware, then reconnect.
+# The split protocol differs from stock QMK, so mixed halves do not work together.
 qmk flash -kb keebio/iris/rev7 -km zerodice0
 
 # CE Rev1 - Copy UF2 to RPI-RP2 drive

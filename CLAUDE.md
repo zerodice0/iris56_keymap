@@ -7,7 +7,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 **IMPORTANT - Repository Structure:**
 - This directory (`keyboards/keebio/iris/keymaps/zerodice0`) is managed as a **separate Git repository**
 - Repository URL: https://github.com/zerodice0/iris56_keymap
-- Parent QMK firmware repository: `/Users/zerodice0/qmk_firmware` (or `/Users/zerodice0/workspace/qmk_firmware`)
+- Parent QMK firmware repository: the `iris-perf` branch of https://github.com/zerodice0/qmk_firmware (QMK 0.35.2 plus opt-in Iris optimizations), checked out next to this repository as `../qmk_firmware`. This keymap is symlinked into `keyboards/keebio/iris/keymaps/zerodice0`.
+- After changing the QMK core or rebasing the fork, run `util/iris_sim/check.sh <new.elf> --base <old.elf>` in the fork.
 - The parent QMK repository has this directory excluded in its `.gitignore`
 - **All Git operations should target THIS repository (iris56_keymap), not the parent QMK repository**
 
@@ -128,6 +129,8 @@ Firmware automatically adapts to detected OS (macOS, Windows, Linux, iOS):
 - **QMK Framework**: Full QMK documentation is at https://docs.qmk.fm/
 - **No External Dependencies**: Pure C code with QMK framework only; no special build tools needed beyond `qmk cli`
 - **Persistent Configuration**: Use rules.mk and config.h files to enable features like MOUSEKEY_ENABLE, RGB_MATRIX_ENABLE, or OS_DETECTION_ENABLE
-- **Firmware Size**: Rev7 build uses 24,440/28,672 bytes (85%, 4,232 bytes free; QMK 0.30.13, avr-gcc 15.2) - monitor size when adding features
+- **Split Protocol**: `SPLIT_MATRIX_NOTIFY` (Rev7) replaces the stock serial protocol. Flash both halves with the same firmware while the TRRS cable is unplugged.
+- **Key Order**: `SPLIT_KEY_ORDER` (Rev7) holds a master-half key until the other half confirms it has nothing older. It needs `SPLIT_MATRIX_NOTIFY` and `MATRIX_IDLE_COL2ROW`.
+- **Firmware Size**: Rev7 build uses 27,306/28,672 bytes (95%, 1,366 bytes free; QMK 0.35.2 fork, avr-gcc 15.2) - monitor size when adding features
 - **Two Boards**: Iris CE Rev1 (RP2040) builds this same keymap. Keep AVR-only code inside `#ifdef __AVR__` and Rev7-only build options inside the `KEYBOARD` check in rules.mk, and compile both boards after changes
 - **Private Documentation**: `release_notes/` and `.claude/` directories are excluded from version control (see .gitignore)
