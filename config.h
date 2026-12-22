@@ -9,6 +9,10 @@
 #define SPLIT_WATCHDOG_TIMEOUT 3000        // 부팅 후 3초 안에 master와 통신하지 못하면 slave 재시작
 #ifdef __AVR__
 #    define WS2812_LED_COUNT 34            // Rev7: 각 반쪽에서 실제 LED 34개에만 전송 (기본값은 양쪽 합계 68개)
+#    define RGB_MATRIX_SPLIT_LOCAL_DRIVER  // The driver addresses only its local LEDs.
+#    define RGB_MATRIX_COMPACT_EFFECTS
+#    define RGB_MATRIX_COMPACT_CONTROLS
+#    define RGB_MATRIX_DIGITAL_RAIN_RANDOM16
 #    ifdef RGB_MATRIX_PIXEL_FLOW_LOCAL
 #        define RGB_MATRIX_PIXEL_FLOW_LOCAL_LED_COUNT WS2812_LED_COUNT
 #    endif

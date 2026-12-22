@@ -65,18 +65,20 @@ bool debounce(matrix_row_t raw[], matrix_row_t cooked[], bool changed) {
         }
 
         const matrix_row_t pending = lo | mid | hi;
-        const matrix_row_t released = (before & ~pending) & t->releasing & ~sample;
+        const matrix_row_t releasing = t->releasing;
+        const matrix_row_t released = (before & ~pending) & releasing & ~sample;
         const matrix_row_t next = previous & ~released;
         const matrix_row_t start = (sample ^ next) & ~pending & ((1u << MATRIX_COLS) - 1);
-        // A return to pressed cancels a deferred release, not an eager press.
-        const matrix_row_t keep = ~(t->releasing & sample);
+        // Repressing cancels a deferred release. A release timer holds a cooked press.
+        const matrix_row_t keep = ~(releasing & sample);
         t->lo = (lo & keep) | start;
         t->mid = mid & keep;
         t->hi = (hi & keep) | start;
-        t->releasing = ((t->releasing & pending) | start) & ~sample;
-        active |= t->lo | t->mid | t->hi;
-        cooked[r] = next | (start & sample);
-        toggled |= cooked[r] ^ previous;
+        t->releasing = ((releasing & pending) | start) & ~sample;
+        active |= (pending & keep) | start;
+        const matrix_row_t edges = released | (start & sample);
+        cooked[r] = previous ^ edges;
+        toggled |= edges;
     }
     busy = active != 0;
     return toggled != 0;

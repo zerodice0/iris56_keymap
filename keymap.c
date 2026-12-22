@@ -38,80 +38,6 @@ const rgb_matrix_driver_t rgb_matrix_driver = {
 };
 #endif
 
-/**
- * ============================================================================
- * OS-AGNOSTIC KEYBOARD SHORTCUTS
- * ============================================================================
- *
- * This keymap implements OS-aware keyboard shortcuts that automatically adapt
- * to the detected operating system (macOS, Windows, Linux).
- *
- * CUSTOM KEYCODES:
- * ---------------
- * SC_FULL      - Screenshot: Full screen
- *                macOS:   Cmd+Shift+3
- *                Windows: Win+Shift+S (Snipping Tool)
- *                Linux:   PrtScn
- *
- * SC_AREA      - Screenshot: Area selection
- *                macOS:   Cmd+Shift+4
- *                Windows: Win+Shift+S (Snipping Tool)
- *                Linux:   Shift+PrtScn
- *
- * SC_MENU      - Screenshot: Menu/Options
- *                macOS:   Cmd+Shift+5 (Screenshot menu)
- *                Windows: Win+Shift+S (Snipping Tool)
- *                Linux:   PrtScn
- *
- * SC_CLIP_FULL - Screenshot to clipboard: Full screen
- *                macOS:   Cmd+Ctrl+Shift+3
- *                Windows: Win+Shift+S (saves to clipboard)
- *                Linux:   Ctrl+PrtScn
- *
- * SC_CLIP_AREA - Screenshot to clipboard: Area selection
- *                macOS:   Cmd+Ctrl+Shift+4
- *                Windows: Win+Shift+S (saves to clipboard)
- *                Linux:   Ctrl+Shift+PrtScn
- *
- * LANG_SW      - Language/Input source switching
- *                macOS:   Ctrl+Space
- *                iOS:     Caps Lock
- *                Windows: Right Alt
- *                Linux:   Shift+Space
- *
- * MW_RIGHT     - Mouse wheel right
- *                macOS/iOS:   Wheel right
- *                Windows/Linux: Wheel left (reversed)
- *
- * MW_UP        - Mouse wheel up
- *                macOS/iOS:   Wheel up
- *                Windows/Linux: Wheel down (reversed)
- *
- * MW_DOWN      - Mouse wheel down
- *                macOS/iOS:   Wheel down
- *                Windows/Linux: Wheel up (reversed)
- *
- * MW_LEFT      - Mouse wheel left
- *                macOS/iOS:   Wheel left
- *                Windows/Linux: Wheel right (reversed)
- *
- * USAGE NOTES:
- * -----------
- * - OS detection happens automatically after USB connection
- * - If OS not detected, defaults to macOS shortcuts
- * - User can manually place these keycodes anywhere in their keymap
- *
- * MIGRATION FROM OLD SHORTCUTS:
- * ----------------------------
- * KC_SG3   -> SC_FULL       (Full screen screenshot)
- * KC_SG4   -> SC_AREA       (Area selection screenshot)
- * KC_SG5   -> SC_MENU       (Screenshot menu)
- * KC_SGC3  -> SC_CLIP_FULL  (Full screen to clipboard)
- * KC_SGC4  -> SC_CLIP_AREA  (Area to clipboard)
- *
- * ============================================================================
- */
-
 #define _BASIC 0
 #define _LEFT_UNDER 1
 #define _RIGHT_UNDER 2
@@ -124,22 +50,8 @@ enum custom_keycodes {
   RIGHT_UNDER,
   BOTH_UNDER,
   LEFT_UP,
-  // OS-agnostic screenshot keycodes
-  SC_FULL,      // Screenshot: Full screen capture
-  SC_AREA,      // Screenshot: Area selection
-  SC_MENU,      // Screenshot: Menu/Options (macOS only)
-  SC_CLIP_FULL, // Screenshot to clipboard: Full screen
-  SC_CLIP_AREA, // Screenshot to clipboard: Area selection
-  // OS-agnostic language switching
-  LANG_SW,      // Language/Input source switching
-  // OS-agnostic mouse wheel keycodes
-  MW_RIGHT,     // Mouse wheel right
-  MW_UP,        // Mouse wheel up
-  MW_DOWN,      // Mouse wheel down
-  MW_LEFT,      // Mouse wheel left
 };
 
-// Legacy macOS-specific macros (optimized from const for firmware size)
 #define KC_EMOJI LGUI(LCTL(KC_SPACE))
 #define KC_AG OSM(MOD_LALT|MOD_LGUI)
 
@@ -150,38 +62,21 @@ enum custom_keycodes {
 
 #define TAP_P LGUI(KC_GRV)
 
-// BACKWARD COMPATIBILITY: Old macOS-specific screenshot shortcuts
-// These aliases map old keycodes to new OS-agnostic custom keycodes
-// User can replace these in keymap with SC_* keycodes directly
-#define KC_SG3  SC_FULL        // Full screen screenshot
-#define KC_SG4  SC_AREA        // Area selection screenshot
-#define KC_SG5  SC_MENU        // Screenshot menu
-#define KC_SGC3 SC_CLIP_FULL   // Full screen to clipboard
-#define KC_SGC4 SC_CLIP_AREA   // Area selection to clipboard
+// Screenshot shortcuts (macOS)
+#define SC_FULL      LSG(KC_3)       // Full screen
+#define SC_AREA      LSG(KC_4)       // Area selection
+#define SC_MENU      LSG(KC_5)       // Screenshot menu
+#define SC_CLIP_FULL LSG(LCTL(KC_3)) // Full screen to clipboard
+#define SC_CLIP_AREA LSG(LCTL(KC_4)) // Area to clipboard
 
-// ============================================================================
-// OS-Agnostic Keycode Table
-// ============================================================================
-// Indexed by custom keycode (SC_FULL..MW_LEFT) and os_variant_t.
-// Undetected (OS_UNSURE) uses the macOS shortcuts, except for the mouse wheel.
-#define OS_KEYS(unsure, linux_, windows, macos, ios) \
-    { [OS_UNSURE] = unsure, [OS_LINUX] = linux_, [OS_WINDOWS] = windows, [OS_MACOS] = macos, [OS_IOS] = ios }
-#define WIN_SNIP G(S(KC_S))
+// macOS "Select next source in Input menu" is bound to F19.
+#define LANG_SW KC_F19
 
-static const uint16_t PROGMEM os_keycodes[][OS_IOS + 1] = {
-    [SC_FULL - SC_FULL]      = OS_KEYS(LSG(KC_3),       KC_PSCR,       WIN_SNIP, LSG(KC_3),       LSG(KC_3)),
-    [SC_AREA - SC_FULL]      = OS_KEYS(LSG(KC_4),       S(KC_PSCR),    WIN_SNIP, LSG(KC_4),       LSG(KC_4)),
-    [SC_MENU - SC_FULL]      = OS_KEYS(LSG(KC_5),       KC_PSCR,       WIN_SNIP, LSG(KC_5),       LSG(KC_5)),
-    [SC_CLIP_FULL - SC_FULL] = OS_KEYS(LSG(LCTL(KC_3)), C(KC_PSCR),    WIN_SNIP, LSG(LCTL(KC_3)), LSG(LCTL(KC_3))),
-    [SC_CLIP_AREA - SC_FULL] = OS_KEYS(LSG(LCTL(KC_4)), C(S(KC_PSCR)), WIN_SNIP, LSG(LCTL(KC_4)), LSG(LCTL(KC_4))),
-    [LANG_SW - SC_FULL]      = OS_KEYS(LCTL(KC_SPC),    LSFT(KC_SPC),  KC_RALT,  LCTL(KC_SPC),    KC_CAPS),
-    [MW_RIGHT - SC_FULL]     = OS_KEYS(MS_WHLL,         MS_WHLL,       MS_WHLL,  MS_WHLR,         MS_WHLR),
-    [MW_UP - SC_FULL]        = OS_KEYS(MS_WHLD,         MS_WHLD,       MS_WHLD,  MS_WHLU,         MS_WHLU),
-    [MW_DOWN - SC_FULL]      = OS_KEYS(MS_WHLU,         MS_WHLU,       MS_WHLU,  MS_WHLD,         MS_WHLD),
-    [MW_LEFT - SC_FULL]      = OS_KEYS(MS_WHLR,         MS_WHLR,       MS_WHLR,  MS_WHLL,         MS_WHLL),
-};
-
-static os_variant_t current_os = OS_UNSURE;
+// Mouse wheel, macOS natural scrolling
+#define MW_RIGHT     MS_WHLR
+#define MW_UP        MS_WHLU
+#define MW_DOWN      MS_WHLD
+#define MW_LEFT      MS_WHLL
 
 #ifdef __AVR__
 // ============================================================================
@@ -268,16 +163,21 @@ void matrix_init_pins(void) {
 #undef HALF_COLS_HIGH
 #undef COLS_HIGH
 #endif
-#define READ_COL(pins, i, value) \
-    if (!gpio_read_pin((pins)[i])) (value) |= _BV(i)
-#define READ_COLS(pins, value)       \
+// All matrix pins are in the low I/O space; a column sample takes two cycles.
+#define READ_COL(pins, i, value)                             \
+    asm volatile("sbis %1, %2\n\tori %0, %3"                 \
+                 : "+d"(value)                              \
+                 : "I"(_SFR_IO_ADDR(PINx_ADDRESS((pins)[i]))), \
+                   "I"((pins)[i] & 0xf), "M"(_BV(i))         \
+                 : "cc", "memory")
+#define READ_COLS(pins, value)      \
     do {                            \
-        READ_COL(pins, 0, value);   \
-        READ_COL(pins, 1, value);   \
-        READ_COL(pins, 2, value);   \
-        READ_COL(pins, 3, value);   \
-        READ_COL(pins, 4, value);   \
-        READ_COL(pins, 5, value);   \
+        READ_COL(pins, 0, value);    \
+        READ_COL(pins, 1, value);    \
+        READ_COL(pins, 2, value);    \
+        READ_COL(pins, 3, value);    \
+        READ_COL(pins, 4, value);    \
+        READ_COL(pins, 5, value);    \
     } while (0)
 
 void matrix_read_cols_on_row(matrix_row_t current_matrix[], uint8_t row) {
@@ -309,9 +209,86 @@ void matrix_read_cols_on_row(matrix_row_t current_matrix[], uint8_t row) {
 #undef READ_COL
 #endif // __AVR__
 
-const uint16_t PROGMEM keymaps[][MATRIX_ROWS][MATRIX_COLS] = {
+#if defined(ACTION_MO_OSM_ONLY) && !defined(IRIS_PACKED_KEYMAP)
+#error "ACTION_MO_OSM_ONLY relies on the keycode check in IRIS_PACKED_KEYMAP"
+#endif
 
-  [_BASIC] = LAYOUT(
+#if defined(__AVR__) && defined(IRIS_PACKED_KEYMAP)
+// Key types that ACTION_MO_OSM_ONLY still handles.
+#ifdef ACTION_MO_OSM_ONLY
+#define IRIS_SUPPORTED_KEY(k) (IS_QK_BASIC(k) || IS_QK_MODS(k) || IS_QK_MOMENTARY(k) || IS_QK_ONE_SHOT_MOD(k) || \
+                              ((k) >= RM_ON && (k) <= RM_SPDD) || (k) == BL_STEP || (k) == QK_BOOT || \
+                              ((k) >= BASIC && (k) <= LEFT_UP))
+#else
+#define IRIS_SUPPORTED_KEY(k) true
+#endif
+
+// One table defines both the wide keycodes and their tokens in the byte range
+// between ordinary HID keys and the media keys.
+#define IRIS_MO_LEFT_UP MO(_LEFT_UP)
+#define IRIS_WIDE_KEYS(X, K) \
+    X(K, KC_TILD) X(K, KC_EXLM) X(K, KC_AT) X(K, KC_HASH) X(K, KC_DLR) X(K, KC_PERC) \
+    X(K, KC_CIRC) X(K, KC_AMPR) X(K, KC_ASTR) X(K, KC_LPRN) X(K, KC_RPRN) X(K, KC_PLUS) \
+    X(K, KC_PIPE) X(K, KC_LCBR) X(K, KC_RCBR) X(K, KC_UNDS) X(K, KC_GT) X(K, TAP_P) \
+    X(K, GO_BACK) X(K, GO_FORWARD) X(K, GO_UPPER) X(K, GO_LOWER) X(K, KC_EMOJI) X(K, KC_AG) \
+    X(K, SC_FULL) X(K, SC_AREA) X(K, SC_MENU) X(K, SC_CLIP_FULL) X(K, SC_CLIP_AREA) \
+    X(K, IRIS_MO_LEFT_UP) X(K, BL_STEP) X(K, RM_TOGG) X(K, RM_NEXT) X(K, RM_PREV) \
+    X(K, RM_HUEU) X(K, RM_HUED) X(K, RM_SATU) X(K, RM_SATD) X(K, RM_VALU) X(K, RM_VALD) \
+    X(K, RM_SPDU) X(K, RM_SPDD) X(K, QK_BOOT) X(K, LEFT_UNDER) X(K, RIGHT_UNDER)
+
+enum {
+    IRIS_TOKEN_BEFORE_FIRST = KC_F24,
+#define IRIS_TOKEN(_, CODE) IRIS_TOKEN_##CODE,
+    IRIS_WIDE_KEYS(IRIS_TOKEN, ~)
+#undef IRIS_TOKEN
+    IRIS_TOKEN_END,
+    IRIS_TOKEN_FIRST = IRIS_TOKEN_BEFORE_FIRST + 1,
+};
+
+_Static_assert(IRIS_TOKEN_END <= (int)KC_MUTE, "Iris keymap tokens overlap the media keys");
+_Static_assert(MATRIX_ROWS * MATRIX_COLS <= UINT8_MAX + 1, "Iris keymap offset exceeds one byte");
+
+#define IRIS_DECODE(_, CODE) CODE,
+static const uint16_t PROGMEM iris_keymap_wide_codes[] = {IRIS_WIDE_KEYS(IRIS_DECODE, ~)};
+#undef IRIS_DECODE
+
+#define IRIS_PACK_MATCH(K, CODE) ((K) == (uint32_t)(CODE)) ? IRIS_TOKEN_##CODE :
+#define IRIS_PACK_VALUE(K) (IRIS_WIDE_KEYS(IRIS_PACK_MATCH, K) \
+    (((K) <= UINT8_MAX && ((K) < IRIS_TOKEN_FIRST || (K) >= IRIS_TOKEN_END)) ? (K) : UINT32_MAX))
+#define IRIS_PACK(K) (IRIS_PACK_VALUE((uint32_t)(K)) + 0 * sizeof(struct { \
+    _Static_assert(IRIS_PACK_VALUE((uint32_t)(K)) <= UINT8_MAX, "Add the keycode to IRIS_WIDE_KEYS: " #K); \
+    _Static_assert(IRIS_SUPPORTED_KEY((uint16_t)(K)), "Needs ACTION_MO_OSM_ONLY = no: " #K); \
+    char unused; \
+}))
+
+// Apply the packing expression to the physical keys, then let QMK map the
+// positions (including its KC_NO matrix holes) with the usual board layout.
+#define IRIS_LAYOUT( \
+    a01, a02, a03, a04, a05, a06, a07, a08, a09, a10, a11, a12, \
+    a13, a14, a15, a16, a17, a18, a19, a20, a21, a22, a23, a24, \
+    a25, a26, a27, a28, a29, a30, a31, a32, a33, a34, a35, a36, \
+    a37, a38, a39, a40, a41, a42, a43, a44, a45, a46, a47, a48, a49, a50, \
+    a51, a52, a53, a54, a55, a56) \
+    LAYOUT( \
+        IRIS_PACK(a01), IRIS_PACK(a02), IRIS_PACK(a03), IRIS_PACK(a04), IRIS_PACK(a05), IRIS_PACK(a06), \
+        IRIS_PACK(a07), IRIS_PACK(a08), IRIS_PACK(a09), IRIS_PACK(a10), IRIS_PACK(a11), IRIS_PACK(a12), \
+        IRIS_PACK(a13), IRIS_PACK(a14), IRIS_PACK(a15), IRIS_PACK(a16), IRIS_PACK(a17), IRIS_PACK(a18), \
+        IRIS_PACK(a19), IRIS_PACK(a20), IRIS_PACK(a21), IRIS_PACK(a22), IRIS_PACK(a23), IRIS_PACK(a24), \
+        IRIS_PACK(a25), IRIS_PACK(a26), IRIS_PACK(a27), IRIS_PACK(a28), IRIS_PACK(a29), IRIS_PACK(a30), \
+        IRIS_PACK(a31), IRIS_PACK(a32), IRIS_PACK(a33), IRIS_PACK(a34), IRIS_PACK(a35), IRIS_PACK(a36), \
+        IRIS_PACK(a37), IRIS_PACK(a38), IRIS_PACK(a39), IRIS_PACK(a40), IRIS_PACK(a41), IRIS_PACK(a42), \
+        IRIS_PACK(a43), IRIS_PACK(a44), IRIS_PACK(a45), IRIS_PACK(a46), IRIS_PACK(a47), IRIS_PACK(a48), \
+        IRIS_PACK(a49), IRIS_PACK(a50), IRIS_PACK(a51), IRIS_PACK(a52), IRIS_PACK(a53), IRIS_PACK(a54), \
+        IRIS_PACK(a55), IRIS_PACK(a56))
+#define IRIS_KEYMAP_ENTRY uint8_t
+#else
+#define IRIS_LAYOUT LAYOUT
+#define IRIS_KEYMAP_ENTRY uint16_t
+#endif
+
+const IRIS_KEYMAP_ENTRY PROGMEM keymaps[][MATRIX_ROWS][MATRIX_COLS] = {
+
+  [_BASIC] = IRIS_LAYOUT(
   //┌────────┬────────┬────────┬────────┬────────┬────────┐                          ┌────────┬────────┬────────┬────────┬────────┬────────┐
      KC_ESC,  KC_1,    KC_2,    KC_3,    KC_4,    KC_5,                               KC_6,    KC_7,    KC_8,    KC_9,    KC_0,    KC_BSPC,
   //├────────┼────────┼────────┼────────┼────────┼────────┤                          ├────────┼────────┼────────┼────────┼────────┼────────┤
@@ -325,7 +302,7 @@ const uint16_t PROGMEM keymaps[][MATRIX_ROWS][MATRIX_COLS] = {
                                 // └────────┴────────┴────────┘                 └────────┴────────┴────────┘
   ),
 
-  [_LEFT_UNDER] = LAYOUT(
+  [_LEFT_UNDER] = IRIS_LAYOUT(
   //┌────────┬────────┬────────┬────────┬────────┬────────┐                          ┌────────┬────────┬────────┬────────┬────────┬────────┐
      KC_TILD, KC_EXLM, KC_AT,   KC_HASH, KC_DLR,  KC_PERC,                            KC_CIRC, KC_AMPR, KC_ASTR, KC_LPRN, KC_RPRN, KC_BSPC,
   //├────────┼────────┼────────┼────────┼────────┼────────┤                          ├────────┼────────┼────────┼────────┼────────┼────────┤
@@ -339,7 +316,7 @@ const uint16_t PROGMEM keymaps[][MATRIX_ROWS][MATRIX_COLS] = {
                                 // └────────┴────────┴────────┘                 └────────┴────────┴────────┘
   ),
 
-  [_RIGHT_UNDER] = LAYOUT(
+  [_RIGHT_UNDER] = IRIS_LAYOUT(
   //┌────────┬────────┬────────┬────────┬────────┬────────┐                          ┌────────┬────────┬────────┬────────┬────────┬────────┐
      KC_F12,  KC_F1,   KC_F2,   KC_F3,   KC_F4,   KC_F5,                              KC_F6,   KC_F7,   KC_F8,   KC_F9,   KC_F10,  KC_F11,
   //├────────┼────────┼────────┼────────┼────────┼────────┤                          ├────────┼────────┼────────┼────────┼────────┼────────┤
@@ -353,7 +330,7 @@ const uint16_t PROGMEM keymaps[][MATRIX_ROWS][MATRIX_COLS] = {
                                 // └────────┴────────┴────────┘                 └────────┴────────┴────────┘
   ),
 
-  [_BOTH_UNDER] = LAYOUT(
+  [_BOTH_UNDER] = IRIS_LAYOUT(
   //├────────┼────────┼────────┼────────┼────────┼────────┼────────┐        ┌────────┼────────┼────────┼────────┼────────┼────────┼────────┤
      RM_NEXT, _______, _______, _______, _______, _______,                         _______, _______, _______, _______, _______, QK_BOOT,
   //┌────────┬────────┬────────┬────────┬────────┬────────┐                          ┌────────┬────────┬────────┬────────┬────────┬────────┐
@@ -367,7 +344,7 @@ const uint16_t PROGMEM keymaps[][MATRIX_ROWS][MATRIX_COLS] = {
                                 // └────────┴────────┴────────┘                 └────────┴────────┴────────┘
   ),
 
-  [_LEFT_UP] = LAYOUT(
+  [_LEFT_UP] = IRIS_LAYOUT(
   //┌────────┬────────┬────────┬────────┬────────┬────────┐                          ┌────────┬────────┬────────┬────────┬────────┬────────┐
      _______, _______, _______, _______, RM_TOGG, RM_NEXT,                    SC_CLIP_AREA, SC_CLIP_FULL, SC_MENU, SC_AREA, SC_FULL, _______,
   //├────────┼────────┼────────┼────────┼────────┼────────┤                          ├────────┼────────┼────────┼────────┼────────┼────────┤
@@ -383,20 +360,24 @@ const uint16_t PROGMEM keymaps[][MATRIX_ROWS][MATRIX_COLS] = {
 
 };
 
+#if defined(__AVR__) && defined(IRIS_PACKED_KEYMAP)
+#define KEYMAP_READ_PACKED keymap_read_packed
+static inline uint16_t keymap_read_packed(uint8_t layer, uint8_t row, uint8_t col) {
+    const uint8_t offset = row * MATRIX_COLS + col;
+    const uint8_t token = pgm_read_byte((const uint8_t *)&keymaps[layer] + offset);
+    const uint8_t index = token - IRIS_TOKEN_FIRST;
+    if (index < IRIS_TOKEN_END - IRIS_TOKEN_FIRST) {
+        const uint8_t byte_index = index * sizeof(iris_keymap_wide_codes[0]);
+        return pgm_read_word((const uint8_t *)&iris_keymap_wide_codes + byte_index);
+    }
+    return token;
+}
+#endif
+
 bool process_record_user(uint16_t keycode, keyrecord_t *record) {
   const bool pressed = record->event.pressed;
 
   switch (keycode) {
-    case SC_FULL ... MW_LEFT: {
-      const uint16_t os_keycode = pgm_read_word(&os_keycodes[keycode - SC_FULL][current_os]);
-      if (pressed) {
-        register_code16(os_keycode);
-      } else {
-        unregister_code16(os_keycode);
-      }
-      return false;
-    }
-
     case BASIC:
       if (pressed) {
         set_single_persistent_default_layer(_BASIC);
@@ -424,13 +405,6 @@ bool process_record_user(uint16_t keycode, keyrecord_t *record) {
       return false;
   }
   return true;
-}
-
-// OS detection callback - automatically invoked when OS is detected
-// Note: LED visual feedback removed to save firmware space (~142 bytes)
-bool process_detected_host_os_user(os_variant_t detected_os) {
-    current_os = detected_os;
-    return true;
 }
 
 #ifdef __AVR__
