@@ -53,7 +53,7 @@ The firmware uses **5 keyboard layers** controlled through custom keycodes and t
 
 ### Key Implementation Details
 
-**File Structure**: Single `keymap.c` file containing:
+**File Structure**: `debounce.c` holds the custom debounce (eager press, 5 ms deferred release). `keymap.c` contains:
 - Layer definitions as `const uint16_t PROGMEM keymaps[][]` array
 - Custom keycode enum (BASIC, LEFT_UNDER, RIGHT_UNDER, BOTH_UNDER, LEFT_UP)
 - `process_record_user()` function implementing layer switching logic
@@ -128,5 +128,6 @@ Firmware automatically adapts to detected OS (macOS, Windows, Linux, iOS):
 - **QMK Framework**: Full QMK documentation is at https://docs.qmk.fm/
 - **No External Dependencies**: Pure C code with QMK framework only; no special build tools needed beyond `qmk cli`
 - **Persistent Configuration**: Use rules.mk and config.h files to enable features like MOUSEKEY_ENABLE, RGB_MATRIX_ENABLE, or OS_DETECTION_ENABLE
-- **Firmware Size**: Current build uses 28,228/28,672 bytes (98.45%, 444 bytes free) - monitor size when adding features
+- **Firmware Size**: Rev7 build uses 24,440/28,672 bytes (85%, 4,232 bytes free; QMK 0.30.13, avr-gcc 15.2) - monitor size when adding features
+- **Two Boards**: Iris CE Rev1 (RP2040) builds this same keymap. Keep AVR-only code inside `#ifdef __AVR__` and Rev7-only build options inside the `KEYBOARD` check in rules.mk, and compile both boards after changes
 - **Private Documentation**: `release_notes/` and `.claude/` directories are excluded from version control (see .gitignore)

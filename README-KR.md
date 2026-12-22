@@ -116,8 +116,8 @@ PCB 보드에 기본적으로 설치되어있는 rules.mk에는 `VIA_ENABLE` 옵
 | 설정 | 값 | 목적 |
 |------|-----|------|
 | `RGB_MATRIX_MAXIMUM_BRIGHTNESS` | 100 (기본값: 120) | 전력 소비 감소로 통신 안정화 |
-| `SPLIT_WATCHDOG_ENABLE` | yes | 통신 끊김 시 자동 복구 |
-| `SPLIT_WATCHDOG_TIMEOUT` | 3000ms | 통신 끊김 3초 후 자동 복구 |
+| `SPLIT_WATCHDOG_ENABLE` | `config.h`에 정의 | 전원이 켜진 뒤 slave가 master와 통신하지 못하면 slave 재시작 |
+| `SPLIT_WATCHDOG_TIMEOUT` | 3000ms | slave가 첫 통신을 기다리는 시간. 지나면 재시작 |
 
 ### 해결된 문제
 - **증상**: LED 효과 전환 시 slave 키보드가 응답하지 않음
@@ -128,8 +128,9 @@ PCB 보드에 기본적으로 설치되어있는 rules.mk에는 `VIA_ENABLE` 옵
 
 이 펌웨어는 전체 기능을 유지하면서 용량 최적화가 적용되었습니다:
 
-### 현재 빌드 정보 (2025-11-30)
-- **펌웨어 용량**: 26,918 / 28,672 bytes (93%, 1,754 bytes 여유)
+### 현재 빌드 정보 (2026-12-22)
+- **펌웨어 용량**: 24,440 / 28,672 bytes (85%, 4,232 bytes 여유, Rev7, QMK 0.30.13, avr-gcc 15.2)
+- **정적 RAM**: 1,295 / 2,560 bytes
 - **지원 보드**: Iris Rev7 (HEX), Iris CE Rev1 (UF2)
 
 ### 적용된 최적화
@@ -137,11 +138,16 @@ PCB 보드에 기본적으로 설치되어있는 rules.mk에는 `VIA_ENABLE` 옵
 |------------|------|
 | `CONSOLE_ENABLE = no` | ~1,000-1,500 bytes 절감 |
 | `const` → `#define` 변환 | 소폭 절감 |
-| RGB Matrix 효과 선택적 활성화 | 45개에서 30개로 축소 |
-| `SPLIT_WATCHDOG_ENABLE = yes` | Split 통신 안정성 향상 |
+| RGB Matrix 효과 선택적 활성화 | 30개만 사용. 보드가 기본으로 켜는 나머지 효과는 `config.h`에서 끔 |
+| 눌림 즉시 전송 (`debounce.c`) | 눌림은 바로 전송하고, 뗌에만 5ms 디바운스를 적용 |
+| 반쪽별 LED 전송 (Rev7) | 각 반쪽이 68개가 아니라 자기 LED 34개의 데이터만 전송 |
+| 스캔 사이 유휴 (Rev7) | CPU가 계속 돌지 않고 다음 인터럽트까지 대기 |
+| 쓰지 않는 키 기능 끔 | Magic, Space Cadet, Grave Escape 키코드는 사용할 수 없음 |
+
+접점이 처음 닫힐 때 바로 전송하므로, 스위치가 낡았거나 전기 노이즈가 있으면 키가 한 번 더 눌린 것처럼 입력될 수 있습니다. 그런 증상이 있으면 `rules.mk`에서 `DEBOUNCE_TYPE = sym_defer_g`로 바꾸고 `SRC += debounce.c`를 지우면 이전 동작으로 돌아갑니다.
 
 ### RGB Matrix 효과 (30개 활성화)
-- **기본 (5개)**: Solid Color, Alpha Mods, Gradient Up/Down, Gradient Left/Right, Breathing
+- **기본 (5개)**: Solid Color, Alphas Mods, Gradient Up/Down, Gradient Left/Right, Breathing
 - **순환 (8개)**: All, Left/Right, Up/Down, Out/In, Out/In Dual, Pinwheel, Spiral, Rainbow Moving Chevron
 - **색조 변화 (3개)**: Breathing, Pendulum, Wave
 - **특수 (7개)**: Raindrops, Jellybean Raindrops, Pixel Rain, Pixel Flow, Pixel Fractal, Typing Heatmap, Digital Rain

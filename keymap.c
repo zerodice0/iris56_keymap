@@ -8,6 +8,32 @@
     #include "rgb_matrix.h"
 #endif
 
+// The AVR sections below are for Rev7 (ATmega32U4). Iris CE (RP2040) builds this
+// same keymap with the stock QMK scanner and LED driver.
+#ifdef __AVR__
+    #include <avr/sleep.h>
+    #include <util/atomic.h>
+#endif
+
+#if defined(__AVR__) && defined(RGB_MATRIX_ENABLE)
+    #include "rgb_matrix_drivers.h"
+    #include "ws2812.h"
+
+static void ws2812_set_local_color(int index, uint8_t r, uint8_t g, uint8_t b) {
+    // QMK remaps right-side indices, but on the left it can still pass indices for the other half.
+    if ((unsigned int)index < WS2812_LED_COUNT) {
+        ws2812_set_color(index, r, g, b);
+    }
+}
+
+const rgb_matrix_driver_t rgb_matrix_driver = {
+    .init = ws2812_init,
+    .set_color = ws2812_set_local_color,
+    .set_color_all = ws2812_set_color_all,
+    .flush = ws2812_flush,
+};
+#endif
+
 /**
  * ============================================================================
  * OS-AGNOSTIC KEYBOARD SHORTCUTS
@@ -129,181 +155,94 @@ enum custom_keycodes {
 #define KC_SGC3 SC_CLIP_FULL   // Full screen to clipboard
 #define KC_SGC4 SC_CLIP_AREA   // Area selection to clipboard
 
-// OS detection variables for automatic mouse wheel direction adjustment
+// ============================================================================
+// OS-Agnostic Keycode Table
+// ============================================================================
+// Indexed by custom keycode (SC_FULL..MW_LEFT) and os_variant_t.
+// Undetected (OS_UNSURE) uses the macOS shortcuts, except for the mouse wheel.
+#define OS_KEYS(unsure, linux_, windows, macos, ios) \
+    { [OS_UNSURE] = unsure, [OS_LINUX] = linux_, [OS_WINDOWS] = windows, [OS_MACOS] = macos, [OS_IOS] = ios }
+#define WIN_SNIP G(S(KC_S))
+
+static const uint16_t PROGMEM os_keycodes[][OS_IOS + 1] = {
+    [SC_FULL - SC_FULL]      = OS_KEYS(LSG(KC_3),       KC_PSCR,       WIN_SNIP, LSG(KC_3),       LSG(KC_3)),
+    [SC_AREA - SC_FULL]      = OS_KEYS(LSG(KC_4),       S(KC_PSCR),    WIN_SNIP, LSG(KC_4),       LSG(KC_4)),
+    [SC_MENU - SC_FULL]      = OS_KEYS(LSG(KC_5),       KC_PSCR,       WIN_SNIP, LSG(KC_5),       LSG(KC_5)),
+    [SC_CLIP_FULL - SC_FULL] = OS_KEYS(LSG(LCTL(KC_3)), C(KC_PSCR),    WIN_SNIP, LSG(LCTL(KC_3)), LSG(LCTL(KC_3))),
+    [SC_CLIP_AREA - SC_FULL] = OS_KEYS(LSG(LCTL(KC_4)), C(S(KC_PSCR)), WIN_SNIP, LSG(LCTL(KC_4)), LSG(LCTL(KC_4))),
+    [LANG_SW - SC_FULL]      = OS_KEYS(LCTL(KC_SPC),    LSFT(KC_SPC),  KC_RALT,  LCTL(KC_SPC),    KC_CAPS),
+    [MW_RIGHT - SC_FULL]     = OS_KEYS(MS_WHLL,         MS_WHLL,       MS_WHLL,  MS_WHLR,         MS_WHLR),
+    [MW_UP - SC_FULL]        = OS_KEYS(MS_WHLD,         MS_WHLD,       MS_WHLD,  MS_WHLU,         MS_WHLU),
+    [MW_DOWN - SC_FULL]      = OS_KEYS(MS_WHLU,         MS_WHLU,       MS_WHLU,  MS_WHLD,         MS_WHLD),
+    [MW_LEFT - SC_FULL]      = OS_KEYS(MS_WHLR,         MS_WHLR,       MS_WHLR,  MS_WHLL,         MS_WHLL),
+};
+
 static os_variant_t current_os = OS_UNSURE;
-static bool os_detected = false;
 
+#ifdef __AVR__
 // ============================================================================
-// OS-Agnostic Helper Functions
+// Matrix Scan
 // ============================================================================
-// These functions return the appropriate keycode for each OS
+// Every column pin of either half. B5 and D7 are a column on one half and a row
+// on the other; an unselected row also idles high, so one mask set fits both.
+static inline bool matrix_columns_idle(void) {
+    return (PINB & _BV(5)) && (PINC & _BV(7)) &&
+           (PIND & (_BV(4) | _BV(6) | _BV(7))) == (_BV(4) | _BV(6) | _BV(7)) &&
+           (PINF & (_BV(1) | _BV(4))) == (_BV(1) | _BV(4));
+}
 
-/**
- * get_screenshot_full - Full screen screenshot
- * macOS:   Cmd+Shift+3
- * Windows: Win+Shift+S (Snipping Tool)
- * Linux:   PrtScn
- */
-uint16_t get_screenshot_full(void) {
-    if (!os_detected) {
-        return LSG(KC_3);  // Default to macOS
-    }
-
-    switch (current_os) {
-        case OS_MACOS:
-        case OS_IOS:
-            return LSG(KC_3);  // Cmd+Shift+3
-        case OS_WINDOWS:
-            return G(S(KC_S));  // Win+Shift+S
-        case OS_LINUX:
-            return KC_PSCR;     // PrtScn
-        default:
-            return LSG(KC_3);   // Fallback to macOS
+// QMK waits a fixed 30us after each row. Wait only until the columns are really
+// back high, with the same 30us as the upper bound. `key_pressed` is not enough
+// to skip the wait: a contact closing right after the read leaves its column low,
+// and eager debounce would report that as a key on the next row.
+void matrix_output_unselect_delay(uint8_t line, bool key_pressed) {
+    for (uint8_t i = 0; i < 30 && !matrix_columns_idle(); i++) {
+        wait_us(1);
     }
 }
 
-/**
- * get_screenshot_area - Area selection screenshot
- * macOS:   Cmd+Shift+4
- * Windows: Win+Shift+S (Snipping Tool)
- * Linux:   Shift+PrtScn
- */
-uint16_t get_screenshot_area(void) {
-    if (!os_detected) {
-        return LSG(KC_4);  // Default to macOS
+// Constant indices let AVR test the board-defined column I/O bits directly.
+_Static_assert(MATRIX_COLS == 6, "Iris row scanner reads six columns");
+#define READ_COL(pins, i, value) \
+    if (!gpio_read_pin((pins)[i])) (value) |= _BV(i)
+#define READ_COLS(pins, value)       \
+    do {                            \
+        READ_COL(pins, 0, value);   \
+        READ_COL(pins, 1, value);   \
+        READ_COL(pins, 2, value);   \
+        READ_COL(pins, 3, value);   \
+        READ_COL(pins, 4, value);   \
+        READ_COL(pins, 5, value);   \
+    } while (0)
+
+void matrix_read_cols_on_row(matrix_row_t current_matrix[], uint8_t row) {
+    static const pin_t PROGMEM row_pins[][MATRIX_ROWS_PER_HAND] = {MATRIX_ROW_PINS, MATRIX_ROW_PINS_RIGHT};
+    const bool left = is_keyboard_left();
+    const pin_t pin = pgm_read_byte(&row_pins[!left][row]);
+
+    ATOMIC_BLOCK(ATOMIC_FORCEON) {
+        gpio_set_pin_output(pin);
+        gpio_write_pin_low(pin);
+    }
+    matrix_output_select_delay();
+
+    matrix_row_t value = 0;
+    if (left) {
+        READ_COLS(((const pin_t[])MATRIX_COL_PINS), value);
+    } else {
+        READ_COLS(((const pin_t[])MATRIX_COL_PINS_RIGHT), value);
     }
 
-    switch (current_os) {
-        case OS_MACOS:
-        case OS_IOS:
-            return LSG(KC_4);   // Cmd+Shift+4
-        case OS_WINDOWS:
-            return G(S(KC_S));  // Win+Shift+S (same as full screen)
-        case OS_LINUX:
-            return S(KC_PSCR);  // Shift+PrtScn
-        default:
-            return LSG(KC_4);   // Fallback to macOS
+    ATOMIC_BLOCK(ATOMIC_FORCEON) {
+        gpio_set_pin_input_high(pin);
     }
+    matrix_output_unselect_delay(row, value != 0);
+    current_matrix[row] = value;
 }
 
-/**
- * get_screenshot_menu - Screenshot menu/options
- * macOS:   Cmd+Shift+5 (Screenshot menu)
- * Windows: Not available (uses Snipping Tool)
- * Linux:   Not available
- */
-uint16_t get_screenshot_menu(void) {
-    if (!os_detected) {
-        return LSG(KC_5);  // Default to macOS
-    }
-
-    switch (current_os) {
-        case OS_MACOS:
-        case OS_IOS:
-            return LSG(KC_5);   // Cmd+Shift+5
-        case OS_WINDOWS:
-            return G(S(KC_S));  // Win+Shift+S (best alternative)
-        case OS_LINUX:
-            return KC_PSCR;     // PrtScn (best alternative)
-        default:
-            return LSG(KC_5);   // Fallback to macOS
-    }
-}
-
-/**
- * get_screenshot_clip_full - Full screen screenshot to clipboard
- * macOS:   Cmd+Ctrl+Shift+3
- * Windows: Win+Shift+S (goes to clipboard by default)
- * Linux:   Ctrl+PrtScn
- */
-uint16_t get_screenshot_clip_full(void) {
-    if (!os_detected) {
-        return LSG(LCTL(KC_3));  // Default to macOS
-    }
-
-    switch (current_os) {
-        case OS_MACOS:
-        case OS_IOS:
-            return LSG(LCTL(KC_3));  // Cmd+Ctrl+Shift+3
-        case OS_WINDOWS:
-            return G(S(KC_S));       // Win+Shift+S
-        case OS_LINUX:
-            return C(KC_PSCR);       // Ctrl+PrtScn
-        default:
-            return LSG(LCTL(KC_3));  // Fallback to macOS
-    }
-}
-
-/**
- * get_screenshot_clip_area - Area selection screenshot to clipboard
- * macOS:   Cmd+Ctrl+Shift+4
- * Windows: Win+Shift+S (goes to clipboard by default)
- * Linux:   Ctrl+Shift+PrtScn
- */
-uint16_t get_screenshot_clip_area(void) {
-    if (!os_detected) {
-        return LSG(LCTL(KC_4));  // Default to macOS
-    }
-
-    switch (current_os) {
-        case OS_MACOS:
-        case OS_IOS:
-            return LSG(LCTL(KC_4));  // Cmd+Ctrl+Shift+4
-        case OS_WINDOWS:
-            return G(S(KC_S));       // Win+Shift+S
-        case OS_LINUX:
-            return C(S(KC_PSCR));    // Ctrl+Shift+PrtScn
-        default:
-            return LSG(LCTL(KC_4));  // Fallback to macOS
-    }
-}
-
-/**
- * get_language_switch - Language/Input source switching
- * macOS:   Ctrl+Space (Spotlight/Input switching)
- * Windows: Right Alt (Language bar)
- * Linux:   Left Shift + Space (common default)
- */
-uint16_t get_language_switch(void) {
-    if (!os_detected) {
-        return LCTL(KC_SPC);  // Default to macOS
-    }
-
-    switch (current_os) {
-        case OS_MACOS:
-            return LCTL(KC_SPC);   // Ctrl+Space
-        case OS_IOS:
-            return KC_CAPS; // Caps Lock
-        case OS_WINDOWS:
-            return KC_RALT;      // Right Alt
-        case OS_LINUX:
-            return LSFT(KC_SPC);      // Left Shift + Space
-        default:
-            return LCTL(KC_SPC);   // Fallback to Ctrl+Space
-    }
-}
-
-/**
- * get_mouse_wheel - Mouse wheel direction mapping
- * macOS/iOS: Natural scrolling (MS_WHLR, MS_WHLU, MS_WHLD, MS_WHLL)
- * Windows/Linux: Reversed scrolling (MS_WHLL, MS_WHLD, MS_WHLU, MS_WHLR)
- */
-uint16_t get_mouse_wheel(uint16_t direction) {
-    bool is_mac = (current_os == OS_MACOS || current_os == OS_IOS);
-
-    switch (direction) {
-        case MW_RIGHT:
-            return is_mac ? MS_WHLR : MS_WHLL;
-        case MW_UP:
-            return is_mac ? MS_WHLU : MS_WHLD;
-        case MW_DOWN:
-            return is_mac ? MS_WHLD : MS_WHLU;
-        case MW_LEFT:
-            return is_mac ? MS_WHLL : MS_WHLR;
-        default:
-            return KC_NO;
-    }
-}
+#undef READ_COLS
+#undef READ_COL
+#endif // __AVR__
 
 const uint16_t PROGMEM keymaps[][MATRIX_ROWS][MATRIX_COLS] = {
 
@@ -380,121 +319,65 @@ const uint16_t PROGMEM keymaps[][MATRIX_ROWS][MATRIX_COLS] = {
 };
 
 bool process_record_user(uint16_t keycode, keyrecord_t *record) {
+  const bool pressed = record->event.pressed;
+
   switch (keycode) {
-    // ========================================================================
-    // OS-Agnostic Screenshot Keycodes
-    // ========================================================================
-    case SC_FULL:
-      if (record->event.pressed) {
-        register_code16(get_screenshot_full());
+    case SC_FULL ... MW_LEFT: {
+      const uint16_t os_keycode = pgm_read_word(&os_keycodes[keycode - SC_FULL][current_os]);
+      if (pressed) {
+        register_code16(os_keycode);
       } else {
-        unregister_code16(get_screenshot_full());
+        unregister_code16(os_keycode);
       }
       return false;
+    }
 
-    case SC_AREA:
-      if (record->event.pressed) {
-        register_code16(get_screenshot_area());
-      } else {
-        unregister_code16(get_screenshot_area());
-      }
-      return false;
-
-    case SC_MENU:
-      if (record->event.pressed) {
-        register_code16(get_screenshot_menu());
-      } else {
-        unregister_code16(get_screenshot_menu());
-      }
-      return false;
-
-    case SC_CLIP_FULL:
-      if (record->event.pressed) {
-        register_code16(get_screenshot_clip_full());
-      } else {
-        unregister_code16(get_screenshot_clip_full());
-      }
-      return false;
-
-    case SC_CLIP_AREA:
-      if (record->event.pressed) {
-        register_code16(get_screenshot_clip_area());
-      } else {
-        unregister_code16(get_screenshot_clip_area());
-      }
-      return false;
-
-    // ========================================================================
-    // OS-Agnostic Language Switching
-    // ========================================================================
-    case LANG_SW:
-      if (record->event.pressed) {
-        register_code16(get_language_switch());
-      } else {
-        unregister_code16(get_language_switch());
-      }
-      return false;
-
-    // ========================================================================
-    // OS-Agnostic Mouse Wheel
-    // ========================================================================
-    case MW_RIGHT:
-    case MW_UP:
-    case MW_DOWN:
-    case MW_LEFT:
-      if (record->event.pressed) {
-        register_code16(get_mouse_wheel(keycode));
-      } else {
-        unregister_code16(get_mouse_wheel(keycode));
-      }
-      return false;
-
-    // ========================================================================
-    // Layer Switching (existing code)
-    // ========================================================================
     case BASIC:
-      if (record->event.pressed) {
+      if (pressed) {
         set_single_persistent_default_layer(_BASIC);
       }
       return false;
-      break;
+
     case LEFT_UNDER:
-      if (record->event.pressed) {
-        layer_on(_LEFT_UNDER);
-        update_tri_layer(_LEFT_UNDER, _RIGHT_UNDER, _BOTH_UNDER);
+    case RIGHT_UNDER: {
+      const uint8_t layer = keycode == LEFT_UNDER ? _LEFT_UNDER : _RIGHT_UNDER;
+      if (pressed) {
+        layer_on(layer);
       } else {
-        layer_off(_LEFT_UNDER);
-        update_tri_layer(_LEFT_UNDER, _RIGHT_UNDER, _BOTH_UNDER);
+        layer_off(layer);
       }
+      update_tri_layer(_LEFT_UNDER, _RIGHT_UNDER, _BOTH_UNDER);
       return false;
-      break;
-    case RIGHT_UNDER:
-      if (record->event.pressed) {
-        layer_on(_RIGHT_UNDER);
-        update_tri_layer(_LEFT_UNDER, _RIGHT_UNDER, _BOTH_UNDER);
-      } else {
-        layer_off(_RIGHT_UNDER);
-        update_tri_layer(_LEFT_UNDER, _RIGHT_UNDER, _BOTH_UNDER);
-      }
-      return false;
-      break;
+    }
+
     case BOTH_UNDER:
-      if (record->event.pressed) {
+      if (pressed) {
         layer_on(_BOTH_UNDER);
       } else {
         layer_off(_BOTH_UNDER);
       }
       return false;
-      break;
   }
   return true;
 }
 
 // OS detection callback - automatically invoked when OS is detected
 // Note: LED visual feedback removed to save firmware space (~142 bytes)
-// OS detection still works for screenshots, language switch, mouse wheel direction
 bool process_detected_host_os_user(os_variant_t detected_os) {
     current_os = detected_os;
-    os_detected = true;
     return true;
 }
+
+#ifdef __AVR__
+// One scan per wakeup: idle until the next interrupt (1 ms timer, USB or split
+// serial) instead of spinning.
+void housekeeping_task_user(void) {
+    cli();
+    set_sleep_mode(SLEEP_MODE_IDLE);
+    sleep_enable();
+    // AVR executes the instruction immediately following SEI before servicing an interrupt.
+    sei();
+    sleep_cpu();
+    sleep_disable();
+}
+#endif
