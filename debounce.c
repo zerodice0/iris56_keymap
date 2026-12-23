@@ -52,6 +52,30 @@ bool debounce(matrix_row_t raw[], matrix_row_t cooked[], bool changed) {
         matrix_row_t lo = t->lo, mid = t->mid, hi = t->hi;
         const matrix_row_t before = lo | mid | hi;
 
+#ifdef __AVR__
+        if (!before) {
+            const matrix_row_t start = (sample ^ previous) & ((1u << MATRIX_COLS) - 1);
+            if (!start) continue;
+
+            t->lo = start;
+            t->hi = start;
+            t->releasing = start & ~sample;
+            const matrix_row_t pressed = start & sample;
+            cooked[r] = previous ^ pressed;
+            active |= start;
+            toggled |= pressed;
+            continue;
+        }
+#endif
+
+#ifdef __AVR__
+        if (elapsed == 1) {
+            const matrix_row_t borrow = ~lo & before;
+            hi ^= borrow & ~mid;
+            mid ^= borrow;
+            lo = borrow;
+        } else
+#endif
         if (elapsed >= DEBOUNCE) {
             lo = mid = hi = 0;
         } else if (elapsed) {

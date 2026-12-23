@@ -97,6 +97,7 @@ Rev7 supports basic keys, modified keys, `MO`, `OSM`, `QK_BOOT`, `BL_STEP` and t
 - **Persistent Configuration**: Use rules.mk and config.h files to enable features like MOUSEKEY_ENABLE or RGB_MATRIX_ENABLE
 - **Split Protocol**: `SPLIT_MATRIX_NOTIFY` (Rev7) replaces the stock serial protocol. Flash both halves with the same firmware while the TRRS cable is unplugged.
 - **Key Order**: `SPLIT_KEY_ORDER` (Rev7) holds a master-half key until the other half confirms it has nothing older. It needs `SPLIT_MATRIX_NOTIFY` and `MATRIX_IDLE_COL2ROW`.
-- **Firmware Size**: Rev7 build uses 23,068/28,672 bytes (80%, 5,604 bytes free; QMK 0.35.2 fork, avr-gcc 15.2) - monitor size when adding features
+- **LED Timing**: `WS2812_FRAME_DELTA` and `RGB_MATRIX_IDLE_FRAMES` (Rev7) skip unchanged LED data and resend every LED within about 1 s. The halves send half a frame apart; back-to-back sends would add about 1 ms to a master key press.
+- **Firmware Size**: Rev7 build uses 26,656/28,672 bytes (92%, 2,016 bytes free; QMK 0.35.2 fork, avr-gcc 15.2) - monitor size when adding features
 - **Two Boards**: Iris CE Rev1 (RP2040) builds this same keymap. Keep AVR-only code inside `#ifdef __AVR__` and Rev7-only build options inside the `KEYBOARD` check in rules.mk, and compile both boards after changes
 - **Private Documentation**: `release_notes/` and `.claude/` directories are excluded from version control (see .gitignore)

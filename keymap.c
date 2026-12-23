@@ -17,22 +17,29 @@
 #ifdef __AVR__
     #include <avr/sleep.h>
     #include <util/atomic.h>
+    #include "timer.h"
 #endif
 
 #if defined(__AVR__) && defined(RGB_MATRIX_ENABLE)
     #include "rgb_matrix_drivers.h"
     #include "ws2812.h"
 
+#ifndef WS2812_FRAME_DELTA
 static void ws2812_set_local_color(int index, uint8_t r, uint8_t g, uint8_t b) {
     // QMK remaps right-side indices, but on the left it can still pass indices for the other half.
     if ((unsigned int)index < WS2812_LED_COUNT) {
         ws2812_set_color(index, r, g, b);
     }
 }
+#endif
 
 const rgb_matrix_driver_t rgb_matrix_driver = {
     .init = ws2812_init,
+#ifdef WS2812_FRAME_DELTA
+    .set_color = ws2812_set_color,
+#else
     .set_color = ws2812_set_local_color,
+#endif
     .set_color_all = ws2812_set_color_all,
     .flush = ws2812_flush,
 };
@@ -179,6 +186,59 @@ void matrix_init_pins(void) {
         READ_COL(pins, 4, value);    \
         READ_COL(pins, 5, value);    \
     } while (0)
+
+#ifdef MATRIX_SCAN_ROWS_FAST
+static __attribute__((noinline)) matrix_row_t iris_sample_cols(bool left) {
+    matrix_row_t sample = 0;
+    if (left) {
+        READ_COLS(((const pin_t[])MATRIX_COL_PINS), sample);
+    } else {
+        READ_COLS(((const pin_t[])MATRIX_COL_PINS_RIGHT), sample);
+    }
+    return sample;
+}
+
+static inline __attribute__((always_inline)) matrix_row_t iris_scan_row(pin_t pin, bool left) {
+    ATOMIC_BLOCK(ATOMIC_FORCEON) {
+        gpio_write_pin_low(pin);
+        gpio_set_pin_output(pin);
+    }
+    matrix_output_select_delay();
+    const matrix_row_t sample = iris_sample_cols(left);
+
+    ATOMIC_BLOCK(ATOMIC_FORCEON) {
+        gpio_set_pin_input_high(pin);
+    }
+    matrix_output_unselect_delay(0, sample != 0);
+    return sample;
+}
+
+static inline __attribute__((always_inline)) matrix_row_t iris_scan_update(matrix_row_t *raw, uint8_t i, bool left) {
+    const pin_t left_pin  = ((const pin_t[])MATRIX_ROW_PINS)[i];
+    const pin_t right_pin = ((const pin_t[])MATRIX_ROW_PINS_RIGHT)[i];
+    matrix_row_t sample;
+    if (left_pin == right_pin) {
+        sample = iris_scan_row(left_pin, left);
+    } else if (left) {
+        sample = iris_scan_row(left_pin, true);
+    } else {
+        sample = iris_scan_row(right_pin, false);
+    }
+    const matrix_row_t diff = raw[i] ^ sample;
+    raw[i] = sample;
+    return diff;
+}
+
+bool matrix_scan_rows_fast(matrix_row_t raw[]) {
+    const bool left = is_keyboard_left();
+    matrix_row_t diff = iris_scan_update(raw, 0, left);
+    diff |= iris_scan_update(raw, 1, left);
+    diff |= iris_scan_update(raw, 2, left);
+    diff |= iris_scan_update(raw, 3, left);
+    diff |= iris_scan_update(raw, 4, left);
+    return diff != 0;
+}
+#endif
 
 void matrix_read_cols_on_row(matrix_row_t current_matrix[], uint8_t row) {
     static const pin_t PROGMEM row_pins[][MATRIX_ROWS_PER_HAND] = {MATRIX_ROW_PINS, MATRIX_ROW_PINS_RIGHT};
@@ -411,7 +471,8 @@ bool process_record_user(uint16_t keycode, keyrecord_t *record) {
 #    ifdef SPLIT_MATRIX_NOTIFY
 bool split_notify_skip_sleep(void);
 #        ifdef KEYBOARD_IDLE_SCHEDULER
-bool keyboard_idle_continue(void);
+bool keyboard_idle_continue(uint8_t now);
+bool keyboard_idle_has_budget(uint8_t now);
 uint8_t lufa_idle_usb_begin(void);
 void lufa_idle_usb_end(uint8_t endpoint);
 #        endif
@@ -431,6 +492,7 @@ void housekeeping_task_user(void) {
 #        undef IDLE_COL_MASK
     const uint8_t ep = lufa_idle_usb_begin();
     SMCR = _BV(SE); // IDLE; leave SE armed only inside this loop.
+    uint8_t now;
     do {
         cli();
         // An alert serviced after the last wake check must not be slept through.
@@ -440,8 +502,10 @@ void housekeeping_task_user(void) {
         }
         sei();
         sleep_cpu();
-    } while (PORT_COLS_HIGH(B, cols_b) && PORT_COLS_HIGH(C, cols_c) && PORT_COLS_HIGH(D, cols_d) &&
-             PORT_COLS_HIGH(E, cols_e) && PORT_COLS_HIGH(F, cols_f) && keyboard_idle_continue());
+        now = *(const volatile uint8_t *)&timer_count;
+    } while (keyboard_idle_has_budget(now) &&
+             PORT_COLS_HIGH(B, cols_b) && PORT_COLS_HIGH(C, cols_c) && PORT_COLS_HIGH(D, cols_d) &&
+             PORT_COLS_HIGH(E, cols_e) && PORT_COLS_HIGH(F, cols_f) && keyboard_idle_continue(now));
     SMCR = 0;
     lufa_idle_usb_end(ep);
 #    else

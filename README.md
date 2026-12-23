@@ -86,9 +86,9 @@ This firmware includes stability enhancements for split keyboard communication:
 
 This firmware has been optimized for size while maintaining full functionality:
 
-### Current Build Stats (2026-12-22)
-- **Firmware Size**: 23,068 / 28,672 bytes (80%, 5,604 bytes free; Rev7, QMK 0.35.2 fork, avr-gcc 15.2)
-- **Static RAM**: 792 / 2,560 bytes
+### Current Build Stats (2026-12-23)
+- **Firmware Size**: 26,656 / 28,672 bytes (92%, 2,016 bytes free; Rev7, QMK 0.35.2 fork, avr-gcc 15.2)
+- **Static RAM**: 921 / 2,560 bytes
 - **Supported Boards**: Iris Rev7 (HEX), Iris CE Rev1 (UF2)
 
 ### Optimization Applied
@@ -99,7 +99,10 @@ This firmware has been optimized for size while maintaining full functionality:
 | Selective RGB Matrix effects | 30 effects; the other board defaults are turned off in `config.h` |
 | Eager key press (`debounce.c`) | A press is sent immediately; only the release waits for the 5 ms debounce |
 | Per-half LED transfer (Rev7) | Each half sends data for its own 34 LEDs instead of all 68 |
-| Idle between scans (Rev7) | The CPU sleeps until the next interrupt instead of spinning |
+| Changed LEDs only (Rev7) | Animation frames that did not change are not sent, and a changed frame stops at the last changed LED. All LEDs are resent at least once per second |
+| Staggered LED transfer (Rev7) | The two halves send LED data half a frame apart, so a key press does not wait for both |
+| Idle between scans (Rev7) | The CPU sleeps until the next interrupt instead of spinning, also between animation frames |
+| Background RGB save (Rev7) | Saving an RGB setting to EEPROM no longer pauses key scanning |
 | Key order across halves (Rev7) | Near-simultaneous presses on the two halves are sent in the order they were detected |
 | Unused key features off | Magic, Space Cadet and Grave Escape keycodes are not available |
 | Packed keymap (Rev7) | Each key takes one byte. Keycodes above 0xFF must be listed in `IRIS_WIDE_KEYS` in `keymap.c`; the build fails if one is missing |
